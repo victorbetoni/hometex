@@ -1,0 +1,6 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "HomeTeX",
+  "outputfilename": "HomeTeX",
+  "info": { "companyName": "HomeTeX", "productName": "HomeTeX", "productVersion": "0.1.0" }
+}

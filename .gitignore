@@ -1,0 +1,12 @@
+.env
+node_modules/
+*.exe~
+*.test.exe
+*.log
+
+/server/data/
+
+/hometex/bin/tectonic.exe
+/hometex/build/bin/
+/hometex/build/windows/installer/tmp/
+/hometex/frontend/wailsjs/

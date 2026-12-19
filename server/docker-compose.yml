@@ -1,0 +1,12 @@
+services:
+  hometex:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      LATEX_PASSWORD: ${LATEX_PASSWORD:-}
+    volumes:
+      - hometex-data:/data
+volumes:
+  hometex-data:
