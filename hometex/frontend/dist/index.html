@@ -362,10 +362,17 @@ function expire() {
   show('login'); $('lerr').textContent = tr('a sessão foi encerrada; entre de novo'); $('pw').focus();
 }
 $('quit').onclick = async () => {
-  if (S.project && !await flush()) { if (S.token) status(tr('não foi possível sincronizar; o projeto atual continua aberto')); return; }
-  while (compiling) await new Promise(r => setTimeout(r, 50));
-  try { await invoke('logout', creds()); }
-  catch (x) { if (!/^40[14]: /.test(x)) return status(x); }
+  const project = S.project, within = (ms, p) => Promise.race([p, new Promise(r => setTimeout(r, ms, false))]);
+  document.body.inert = true;
+  if (project && !await within(6000, flush())) {
+    const saved = await Promise.all(Object.entries(S.pending).map(([path, text]) => invoke('read_file', { project, path }).then(t => t === text, () => false)));
+    if (!S.token || saved.includes(false)) {
+      document.body.inert = false;
+      if (S.token) status(tr('não foi possível sincronizar; o projeto atual continua aberto'));
+      return;
+    }
+  }
+  await within(2000, invoke('logout', creds()).catch(() => {}));
   localStorage.removeItem('token'); location.reload();
 };
 

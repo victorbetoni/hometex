@@ -155,6 +155,9 @@ func (a *App) Login(addr, password string) (string, error) {
 }
 
 func (a *App) Logout(addr, token string) error {
+	a.mu.Lock()
+	a.offline = false
+	a.mu.Unlock()
 	_, err := call(addr, token, "POST", "/api/logout", nil)
 	return err
 }
