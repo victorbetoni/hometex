@@ -246,11 +246,11 @@ func texFiles(archive []byte) (map[string][]byte, error) {
 }
 
 func (a *App) InstallPackage(addr, token, project, dir, name string) error {
-	root, err := projDir(project)
+	root, err := projDir(addr, project)
 	if err != nil {
 		return err
 	}
-	if err := a.needCloud(); err != nil {
+	if err := a.needCloud(addr); err != nil {
 		return err
 	}
 	have, err := bundled()

@@ -39,7 +39,7 @@ var toolFiles embed.FS
 type App struct {
 	ctx     context.Context
 	mu      sync.Mutex
-	offline bool
+	offline sync.Map
 }
 
 type CompileResult struct {
@@ -48,6 +48,8 @@ type CompileResult struct {
 	Pdf  string `json:"pdf"`
 	Main string `json:"main"`
 	Sync string `json:"sync"`
+
+	Chapter string `json:"chapter"`
 }
 
 var quick = func() *http.Transport {
@@ -102,15 +104,15 @@ func itemURL(project, kind, rel string) string {
 
 func fileURL(project, rel string) string { return itemURL(project, "file", rel) }
 
-func projDir(project string) (string, error) {
+func projDir(addr, project string) (string, error) {
 	if project == "" || strings.ContainsAny(project, `/\`) || strings.HasPrefix(project, ".") {
 		return "", trErr("projeto inválido")
 	}
-	base, err := os.UserConfigDir()
+	base, err := serversDir()
 	if err != nil {
 		return "", err
 	}
-	d := filepath.Join(base, "HomeTeX", "projects", project)
+	d := filepath.Join(base, serverKey(addr), "projects", project)
 	return d, os.MkdirAll(d, 0o755)
 }
 
@@ -155,9 +157,7 @@ func (a *App) Login(addr, password string) (string, error) {
 }
 
 func (a *App) Logout(addr, token string) error {
-	a.mu.Lock()
-	a.offline = false
-	a.mu.Unlock()
+	a.offline.Delete(serverKey(addr))
 	_, err := call(addr, token, "POST", "/api/logout", nil)
 	return err
 }
@@ -166,7 +166,7 @@ func (a *App) Projects(addr, token string) ([]string, error) {
 	b, err := call(addr, token, "GET", "/api/projects", nil)
 	if isOffline(err) {
 		if v := localProjects(addr); len(v) > 0 {
-			a.goOffline()
+			a.goOffline(addr)
 			return v, nil
 		}
 	}
@@ -198,8 +198,8 @@ func remoteTree(addr, token, project string) ([]entry, error) {
 
 var hidden = []string{".aux", ".log", ".out", ".toc", ".fls", ".fdb_latexmk", ".synctex.gz", ".pdf", ".bbl", ".blg", ".xdv", ".nls", ".ind", ".gls", ".acr", ".ilg"}
 
-func (a *App) LocalTree(project string) ([]string, error) {
-	dir, err := projDir(project)
+func (a *App) LocalTree(addr, project string) ([]string, error) {
+	dir, err := projDir(addr, project)
 	if err != nil {
 		return nil, err
 	}
@@ -214,10 +214,8 @@ func (a *App) LocalTree(project string) ([]string, error) {
 			out = append(out, r+"/")
 			return nil
 		}
-		for _, x := range hidden {
-			if strings.HasSuffix(p, x) {
-				return nil
-			}
+		if isBuild(p) {
+			return nil
 		}
 		out = append(out, r)
 		return nil
@@ -226,8 +224,8 @@ func (a *App) LocalTree(project string) ([]string, error) {
 	return out, nil
 }
 
-func readLocal(project, path string) ([]byte, error) {
-	dir, err := projDir(project)
+func readLocal(addr, project, path string) ([]byte, error) {
+	dir, err := projDir(addr, project)
 	if err != nil {
 		return nil, err
 	}
@@ -238,13 +236,13 @@ func readLocal(project, path string) ([]byte, error) {
 	return os.ReadFile(f)
 }
 
-func (a *App) ReadImage(project, path string) (string, error) {
-	b, err := readLocal(project, path)
+func (a *App) ReadImage(addr, project, path string) (string, error) {
+	b, err := readLocal(addr, project, path)
 	return base64.StdEncoding.EncodeToString(b), err
 }
 
-func (a *App) ReadFile(project, path string) (string, error) {
-	b, err := readLocal(project, path)
+func (a *App) ReadFile(addr, project, path string) (string, error) {
+	b, err := readLocal(addr, project, path)
 	if err != nil {
 		return "", err
 	}
@@ -255,7 +253,7 @@ func (a *App) ReadFile(project, path string) (string, error) {
 }
 
 func (a *App) Save(addr, token, project, path, content string) error {
-	dir, err := projDir(project)
+	dir, err := projDir(addr, project)
 	if err != nil {
 		return err
 	}
@@ -275,7 +273,7 @@ func (a *App) Save(addr, token, project, path, content string) error {
 }
 
 func (a *App) create(addr, token, project, kind, path string, local func(f string) error) (string, error) {
-	dir, err := projDir(project)
+	dir, err := projDir(addr, project)
 	if err != nil {
 		return "", err
 	}
@@ -316,8 +314,8 @@ func (a *App) CreateDir(addr, token, project, path string) error {
 	return err
 }
 
-func item(project, p string) (string, string, error) {
-	dir, err := projDir(project)
+func item(addr, project, p string) (string, string, error) {
+	dir, err := projDir(addr, project)
 	if err != nil {
 		return "", "", err
 	}
@@ -330,11 +328,11 @@ func item(project, p string) (string, string, error) {
 }
 
 func (a *App) Move(addr, token, project, from, to string) error {
-	rel, f, err := item(project, from)
+	rel, f, err := item(addr, project, from)
 	if err != nil {
 		return err
 	}
-	relTo, t, err := item(project, to)
+	relTo, t, err := item(addr, project, to)
 	if err != nil {
 		return err
 	}
@@ -348,7 +346,7 @@ func (a *App) Move(addr, token, project, from, to string) error {
 	if st2, err := os.Stat(t); err == nil && !os.SameFile(st, st2) {
 		return trErr("já existe: {0}", relTo)
 	}
-	if err := a.needCloud(); err != nil {
+	if err := a.needCloud(addr); err != nil {
 		return err
 	}
 	return a.state(addr, project, func(st *syncState) error {
@@ -361,11 +359,11 @@ func (a *App) Move(addr, token, project, from, to string) error {
 }
 
 func (a *App) Delete(addr, token, project, path string) error {
-	rel, f, err := item(project, path)
+	rel, f, err := item(addr, project, path)
 	if err != nil {
 		return err
 	}
-	if err := a.needCloud(); err != nil {
+	if err := a.needCloud(addr); err != nil {
 		return err
 	}
 	return a.state(addr, project, func(st *syncState) error {
@@ -400,7 +398,7 @@ func (a *App) Restore(addr, token, project, id string) error {
 }
 
 func (a *App) ImportFile(addr, token, project, name, b64 string) error {
-	dir, err := projDir(project)
+	dir, err := projDir(addr, project)
 	if err != nil {
 		return err
 	}
@@ -451,25 +449,12 @@ func (a *App) SaveZip(addr, token, project string) (string, error) {
 		if err != nil {
 			return nil, err
 		}
-		var buf bytes.Buffer
-		z := zip.NewWriter(&buf)
+		files := []string{}
 		for _, f := range tree {
-			w, err := z.CreateHeader(&zip.FileHeader{Name: f.Path, Method: zip.Deflate, Modified: time.Now()})
-			if err != nil {
-				return nil, err
-			}
-			if strings.HasSuffix(f.Path, "/") {
-				continue
-			}
-			data, err := call(addr, token, "GET", fileURL(project, f.Path), nil)
-			if err != nil {
-				return nil, err
-			}
-			if _, err := w.Write(data); err != nil {
-				return nil, err
-			}
+			files = append(files, f.Path)
 		}
-		err = z.Close()
+		var buf bytes.Buffer
+		err = zipFiles(&buf, files, func(f string) ([]byte, error) { return call(addr, token, "GET", fileURL(project, f), nil) })
 		return buf.Bytes(), err
 	})
 }
@@ -699,16 +684,25 @@ func mainFile(dir, file string, tree []string) string {
 	return "main.tex"
 }
 
-func (a *App) Compile(project, file string) (*CompileResult, error) {
-	dir, err := projDir(project)
+func (a *App) Compile(addr, project, file string, chapter bool) (*CompileResult, error) {
+	dir, err := projDir(addr, project)
 	if err != nil {
 		return nil, err
 	}
-	tree, err := a.LocalTree(project)
+	tree, err := a.LocalTree(addr, project)
 	if err != nil {
 		return nil, err
 	}
 	main := mainFile(dir, file, tree)
+	if chapter {
+		if res, err := a.compileChapter(addr, project, dir, main, file); res != nil || err != nil {
+			return res, err
+		}
+	}
+	return a.compileIn(dir, main)
+}
+
+func (a *App) compileIn(dir, main string, extra ...string) (*CompileResult, error) {
 	exe, err := tectonic()
 	if err != nil {
 		return nil, err
@@ -720,7 +714,7 @@ func (a *App) Compile(project, file string) (*CompileResult, error) {
 	run := func() ([]byte, error) {
 		_ = os.Remove(syncPath)
 		_ = os.Remove(pdfPath)
-		c := exec.Command(exe, "-X", "compile", "--keep-logs", "--synctex", "-Z", "continue-on-errors", main)
+		c := exec.Command(exe, append(append([]string{"-X", "compile", "--keep-logs", "--synctex", "-Z", "continue-on-errors"}, extra...), main)...)
 		c.Dir = dir
 		c.Env = append(os.Environ(), "PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"))
 		hide(c)

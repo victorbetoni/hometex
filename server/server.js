@@ -59,8 +59,9 @@ async function login(ip, password) {
 
 const okName = n => /^[\w][\w .-]{0,63}$/.test(n);
 function projDir(name) { if (!okName(name)) throw new HttpErr(400, 'nome inválido'); return path.join(PROJ, name); }
-function filePath(name, rel) {
-  const base = projDir(name), full = path.resolve(base, rel || '');
+const filePath = (name, rel) => inside(projDir(name), rel);
+function inside(base, rel) {
+  const full = path.resolve(base, rel || '');
   if (!rel || path.isAbsolute(rel) || !full.startsWith(base + path.sep)) throw new HttpErr(400, 'caminho inválido');
   return full;
 }
@@ -109,6 +110,31 @@ function cleanTrash() {
 }
 cleanTrash(); setInterval(cleanTrash, 24 * 3600 * 1000);
 
+const VERSIONS = path.join(DATA, 'versions');
+function listVersions(project) {
+  const dir = path.join(VERSIONS, project);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter(n => /^\d+-[0-9a-f]{8}\.json$/.test(n)).map(n => ({ id: n.slice(0, -5), ...JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')) })).sort((a, b) => b.at - a.at);
+}
+function markVersion(project, name) {
+  name = String(name ?? '').trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 100) throw new HttpErr(400, 'dê um nome de até 100 letras à versão');
+  const at = Date.now(), id = at + '-' + crypto.randomBytes(4).toString('hex'), dir = path.join(VERSIONS, project, id);
+  try {
+    fs.cpSync(projDir(project), dir, { recursive: true });
+    fs.writeFileSync(dir + '.tmp', JSON.stringify({ name, at })); fs.renameSync(dir + '.tmp', dir + '.json');
+  } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e; }
+  return { id, name, at };
+}
+function versionDir(project, id) {
+  const dir = path.join(VERSIONS, project, String(id));
+  if (!/^\d+-[0-9a-f]{8}$/.test(id) || !fs.existsSync(dir + '.json')) throw new HttpErr(404, 'versão não existe');
+  return dir;
+}
+
+const backup = require('./backup').backups(DATA, PROJ, walk);
+backup.run(); setInterval(backup.run, 3600 * 1000);
+
 class HttpErr extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const readBody = (req, max = MAX_BODY) => new Promise((ok, fail) => {
   const chunks = []; let n = 0;
@@ -116,6 +142,11 @@ const readBody = (req, max = MAX_BODY) => new Promise((ok, fail) => {
   req.on('end', () => ok(Buffer.concat(chunks)));
   req.on('error', fail);
 });
+const sendFile = (res, f) => {
+  if (!stat(f)?.isFile()) throw new HttpErr(404, 'arquivo não existe');
+  res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+  fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
+};
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
 
 http.createServer(async (req, res) => {
@@ -148,13 +179,26 @@ http.createServer(async (req, res) => {
     if (p[3] === 'tree' && req.method === 'GET') return json(res, 200, walk(dir));
     if (p[3] === 'trash' && req.method === 'GET') return json(res, 200, listTrash(p[2]));
     if (p[3] === 'restore' && req.method === 'POST') { restore(p[2], u.searchParams.get('id')); return json(res, 200, { ok: true }); }
+    if (p[3] === 'versions') {
+      if (!p[4] && req.method === 'GET') return json(res, 200, listVersions(p[2]));
+      if (!p[4] && req.method === 'POST') return json(res, 201, markVersion(p[2], JSON.parse((await readBody(req, 4096)).toString() || '{}').name));
+      if (p[4] && req.method === 'GET') {
+        const v = versionDir(p[2], p[4]);
+        if (p[5] === 'tree') return json(res, 200, walk(v));
+        if (p[5] === 'file') return sendFile(res, inside(v, u.searchParams.get('path')));
+      }
+      throw new HttpErr(404, 'not found');
+    }
+    if (p[3] === 'backups' && req.method === 'GET') {
+      if (!p[4]) return json(res, 200, await backup.list(p[2]));
+      const zip = await backup.get(p[2], p[4]).catch(e => { throw new HttpErr(500, e.message); });
+      if (!zip) throw new HttpErr(404, 'backup não existe');
+      res.writeHead(200, { 'Content-Type': 'application/zip' });
+      return res.end(zip);
+    }
     if (p[3] === 'file') {
       const f = filePath(p[2], u.searchParams.get('path'));
-      if (req.method === 'GET') {
-        if (!stat(f)?.isFile()) throw new HttpErr(404, 'arquivo não existe');
-        res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
-        return fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
-      }
+      if (req.method === 'GET') return sendFile(res, f);
       if (req.method === 'PUT' || req.method === 'POST') {
         const body = await readBody(req);
         fs.mkdirSync(path.dirname(f), { recursive: true });

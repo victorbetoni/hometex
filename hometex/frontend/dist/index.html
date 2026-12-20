@@ -40,14 +40,8 @@
   button:disabled { opacity:.4; cursor:default; }
   input { border:1px solid var(--line); background:var(--soft); padding:6px 7px; border-radius:var(--r); width:100%; }
   input:focus { outline:1px solid var(--acc); outline-offset:0; border-color:var(--acc); background:var(--card); }
-  input::placeholder { color:light-dark(#6b6e73,#8d9096); }
+  input::placeholder { color:light-dark(#85888e,#b0b3b9); }
   .err { color:var(--err); min-height:1.2em; font-size:13px; }
-
-  .center { margin:auto; width:340px; padding:20px; display:flex; flex-direction:column; gap:7px; background:var(--card); border:1px solid var(--edge); border-radius:var(--r); }
-  .logo { width:52px; height:52px; border-radius:var(--r); background:var(--fill); color:#fff; font:700 24px/52px Georgia,serif; text-align:center; }
-  .center h1 { font-size:22px; font-weight:600; margin:0 0 4px; }
-  .center label { display:flex; align-items:center; gap:4px; font-size:13px; color:var(--mute); }
-  .center label input { width:auto; accent-color:var(--acc); }
 
   #top { display:flex; gap:4px; align-items:center; padding:4px 7px; border-bottom:1px solid var(--edge); }
   #top button { display:flex; align-items:center; gap:3px; font-size:13px; padding:4px; background:none; color:var(--mute); }
@@ -55,7 +49,9 @@
   #top svg, #side svg, #find svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
   #proj { max-width:280px; padding:4px 7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
   #top > button:not(#theme, #lang) { padding:4px 7px; }
-  #sync { margin-left:auto; display:flex; align-items:center; gap:4px; padding:3px 7px 3px 6px; border-radius:var(--r); font-size:13px; color:var(--mute); }
+  #top #mark { margin-left:auto; }
+  #top #mark svg { width:16px; height:16px; }
+  #sync { display:flex; align-items:center; gap:4px; padding:3px 7px 3px 6px; border-radius:var(--r); font-size:13px; color:var(--mute); }
   #sync[class=""] { visibility:hidden; }
   #top :is(#theme, #lang) { padding:4px; }
   #sync svg { display:none; width:16px; height:16px; stroke-width:1.8; }
@@ -64,16 +60,24 @@
   #sync.offline { color:var(--warn); }
   #sync .saving { animation:spin .8s linear infinite; }
 
-  #editor { display:grid; grid-template-columns:220px minmax(0,var(--left,1fr)) 6px minmax(0,var(--rest,1fr)); grid-template-rows:minmax(0,1fr); flex:1; min-height:0; }
-  #split { cursor:col-resize; touch-action:none; user-select:none; border:solid var(--edge); border-width:0 1px; }
-  #split:hover, #split:active, #split:focus-visible { background:var(--acc); outline:0; }
-  #left { border-right:1px solid var(--edge); min-width:0; min-height:0; display:flex; flex-direction:column; }
+  #editor { display:grid; grid-template-columns:min(var(--side,220px),50vw) 6px minmax(0,var(--left,1fr)) 6px minmax(0,var(--rest,1fr)); grid-template-rows:minmax(0,1fr); flex:1; min-height:0; }
+  #split, #grip { cursor:col-resize; touch-action:none; user-select:none; border:solid var(--edge); border-width:0 1px; }
+  :is(#split, #grip):is(:hover, :active, :focus-visible) { background:var(--acc); outline:0; }
+  #left { min-width:0; min-height:0; display:flex; flex-direction:column; }
   #toc { max-height:45%; padding:0 4px 4px; overflow:auto; border-top:1px solid var(--edge); }
   #toc summary { position:sticky; top:0; padding:5px; background:var(--bg); color:var(--mute); font-size:13px; font-weight:600; cursor:pointer; }
   #toc button { display:block; width:100%; padding:3px 5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; font-size:13px; font-weight:400; background:none; color:var(--fg); }
   #toc button:hover { background:var(--hover); }
   #side { flex:1 1 0; min-height:80px; padding:4px 4px 48px; overflow:auto; display:flex; flex-direction:column; gap:1px; }
-  #side .d, #side .f { flex:none; display:flex; align-items:center; gap:4px; padding:4px 5px; border-radius:var(--r); }
+  #side .p { flex:none; width:100%; border:0; background:none; font-weight:600; text-align:left; color:var(--mute); }
+  #side .p:hover { background:var(--hover); }
+  #side .p small { font-weight:400; color:light-dark(#7d8086,#b8bbc1); }
+  #side .p.c { font-weight:400; } #side .hint { flex:1; padding:10px; color:var(--mute); font-size:13px; line-height:1.5; cursor:pointer; }
+  #side .p.on { color:var(--fg); }
+  #side .p svg:first-child { width:12px; height:12px; margin:0 -1px; transition:transform .12s; }
+  #side .p[aria-expanded=true] svg:first-child { transform:rotate(90deg); }
+  #side .p.on svg + svg { color:var(--acc); opacity:1; }
+  #side :is(.p, .d, .f) { flex:none; display:flex; align-items:center; gap:4px; padding:4px 5px; border-radius:var(--r); }
   #side span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #side svg { flex:none; width:16px; height:16px; opacity:.75; }
   #side .d { color:var(--mute); }
@@ -81,12 +85,14 @@
   #side .f:hover { background:var(--hover); }
   #side .f.on { background:var(--tint); color:var(--acc); font-weight:600; }
 
-  #side .over, #side.over { background:var(--tint); outline:1.5px solid var(--acc); outline-offset:-1.5px; }
+  #side .over { background:var(--tint); outline:1.5px solid var(--acc); outline-offset:-1.5px; }
   .menu { position:fixed; margin:0; inset:auto; padding:3px; min-width:150px; overflow:auto; border-radius:var(--r); background:var(--card); border:1px solid var(--edge); }
   .menu button, #top .menu button { display:flex; width:100%; padding:4px 6px; font-size:14px; text-align:left; white-space:nowrap; background:none; color:var(--fg); font-weight:400; }
   .menu button:is(:hover, :focus-visible, :has(+ .menu:popover-open)):enabled { background:var(--soft); color:var(--fg); outline:0; }
   .menu [popovertarget]::after { content:'›'; margin-left:auto; padding-left:15px; }
   .menu [aria-current] { color:var(--acc) !important; font-weight:600 !important; }
+  .menu [aria-checked=true]::after { content:'✓'; margin-left:auto; padding-left:15px; color:var(--acc); }
+  .menu [data-key]::after { content:attr(data-key); margin-left:auto; padding-left:15px; color:var(--mute); }
   .menu hr { margin:3px 2px; border:0; border-top:1px solid var(--line); }
   .menu small { display:block; max-width:240px; padding:4px 6px; color:var(--mute); }
   .menu .danger { color:var(--err) !important; background:none; }
@@ -158,12 +164,22 @@
   dialog p { margin:0; line-height:1.5; }
   dialog small { color:var(--mute); font-size:13px; }
   dialog div:last-child { display:flex; justify-content:flex-end; gap:5px; }
-  #pkg, #old, #all { width:560px; }
+  #pkg, #old, #all, #ver { width:560px; }
+  #ver .list { height:min(260px, 40vh); }
+  #ver .cmp { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:5px 8px; padding-top:6px; }
+  #ver .cmp label { font-size:13px; font-weight:400; color:var(--mute); }
+  dialog select { width:100%; min-width:0; border:1px solid var(--line); background:var(--soft); padding:5px 6px; border-radius:var(--r); }
+  #tip { position:fixed; z-index:20; max-width:min(520px, 90vw); padding:7px 9px; border:1px solid var(--edge); border-radius:var(--r); background:var(--card); font-size:13px; line-height:1.45; pointer-events:none; overflow-wrap:anywhere; }
+  #tip b, #tip small { display:block; } #tip small { color:var(--mute); }
+  #tip canvas { display:block; max-width:100%; margin-top:4px; background:#fff; }
+  #tip pre { max-height:150px; margin:4px 0 0; overflow:hidden; font:12px "Cascadia Code",Consolas,monospace; white-space:pre-wrap; }
   #all .list button { display:block; width:100%; padding:2px 5px; overflow:hidden; text-overflow:ellipsis; white-space:pre; text-align:left; font:12.5px "Cascadia Code",Consolas,monospace; background:none; color:var(--fg); }
   #all .list button:hover { background:var(--soft); }
   #all .list h3 { margin:8px 0 2px; font-size:13px; color:var(--mute); overflow-wrap:anywhere; }
   #all mark { background:var(--hit); color:inherit; }
   dialog label.opt { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:400; color:var(--mute); } .opt input { width:auto; accent-color:var(--acc); }
+  #zot { width:560px; }
+  .list label { flex:1; min-width:0; display:flex; align-items:center; gap:8px; font-size:14px; font-weight:400; cursor:pointer; } .list label input { flex:none; width:auto; accent-color:var(--acc); }
   #note p { max-height:50vh; overflow:auto; white-space:pre-line; overflow-wrap:anywhere; }
   .list { margin:0; padding:0; height:min(380px, 50vh); overflow:auto; list-style:none; }
   .list li { display:flex; align-items:center; gap:7px; padding:6px 6px 6px 0; border-bottom:1px solid var(--line); }
@@ -176,17 +192,7 @@
 </head>
 <body>
 
-<div id="login" class="center">
-  <div class="logo" aria-hidden="true">Tx</div>
-  <h1>HomeTeX</h1>
-  <input id="addr" placeholder="IP do servidor (ex.: 192.168.0.10:8080)">
-  <input id="pw" type="password" placeholder="Senha" autocomplete="off">
-  <label><input type="checkbox" id="showpw" onchange="$('pw').type=this.checked?'text':'password'"> mostrar senha</label>
-  <button id="go" class="main">Conectar</button>
-  <div class="err" id="lerr"></div>
-</div>
-
-<div id="top" class="hide">
+<div id="top">
   <span id="proj">Nenhum projeto aberto</span>
   <button popovertarget="mfile" aria-haspopup="menu">Arquivo</button>
   <div id="mfile" class="menu" popover role="menu" aria-label="Arquivo">
@@ -194,8 +200,7 @@
     <button id="addd" role="menuitem" disabled>Criar pasta</button>
     <hr>
     <button id="newp" role="menuitem">Criar projeto</button>
-    <button role="menuitem" popovertarget="projs" popovertargetaction="show" aria-haspopup="menu">Abrir projeto</button>
-    <div id="projs" class="menu" popover role="menu" aria-label="Abrir projeto"></div>
+    <button id="newc" role="menuitem">Adicionar conexão</button>
     <button id="exp" role="menuitem" disabled popovertarget="mexp" popovertargetaction="show" aria-haspopup="menu">Exportar projeto</button>
     <div id="mexp" class="menu" popover role="menu" aria-label="Exportar projeto">
       <button id="dzip" role="menuitem">Exportar como .zip</button>
@@ -204,21 +209,45 @@
     <button id="impz" role="menuitem">Importar projeto</button>
     <hr>
     <button id="undel" role="menuitem" disabled>Restaurar arquivos</button>
-    <button id="quit" role="menuitem" title="Encerra a sessão em todos os computadores">Sair</button>
+    <button id="vers" role="menuitem" disabled>Versões marcadas</button>
+    <button id="backs" role="menuitem" disabled>Backups</button>
   </div>
   <button popovertarget="medit" aria-haspopup="menu">Editar</button>
   <div id="medit" class="menu" popover role="menu" aria-label="Editar">
     <button id="gfind" role="menuitem" disabled title="Ctrl+Shift+F">Buscar e substituir no projeto</button>
     <button id="topdf" role="menuitem" disabled title="Ctrl+Enter">Mostrar no PDF</button>
+    <button id="zcite" role="menuitem" disabled title="Ctrl+Shift+E">Inserir citação do Zotero</button>
+    <button id="dcite" role="menuitem" disabled>Inserir citação por DOI</button>
+    <hr>
+    <button id="only" role="menuitemcheckbox" aria-checked="false">Compilar só o capítulo atual</button>
     <hr>
     <button role="menuitem" popovertarget="mspell" popovertargetaction="show" aria-haspopup="menu">Corretor ortográfico</button>
     <div id="mspell" class="menu" popover role="menu" aria-label="Corretor ortográfico"></div>
+  </div>
+  <button popovertarget="mfmt" aria-haspopup="menu">Formatar</button>
+  <div id="mfmt" class="menu" popover role="menu" aria-label="Formatar">
+    <button data-fmt="textbf" role="menuitem" data-key="Ctrl B">Negrito</button>
+    <button data-fmt="textit" role="menuitem" data-key="Ctrl I">Itálico</button>
+    <hr>
+    <button data-fmt="itemize" role="menuitem">Lista com marcadores</button>
+    <button data-fmt="enumerate" role="menuitem">Lista numerada</button>
+    <button data-fmt="add" role="menuitem">Aumentar recuo</button>
+    <button data-fmt="subtract" role="menuitem">Diminuir recuo</button>
+    <hr>
+    <small>Estilos de parágrafo</small>
+    <button data-fmt="normal" role="menuitem">Normal</button>
+    <button data-fmt="section" role="menuitem">Seção</button>
+    <button data-fmt="subsection" role="menuitem">Subseção</button>
+    <button data-fmt="subsubsection" role="menuitem">Subsubseção</button>
+    <button data-fmt="paragraph" role="menuitem">Parágrafo</button>
+    <button data-fmt="subparagraph" role="menuitem">Subparágrafo</button>
   </div>
   <button id="ext" disabled popovertarget="mext" aria-haspopup="menu">Pacotes</button>
   <div id="mext" class="menu" popover role="menu" aria-label="Pacotes">
     <button id="pkgi" role="menuitem">Instalar pacotes</button>
     <button id="pkgm" role="menuitem">Gerenciar pacotes</button>
   </div>
+  <button id="mark" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4.5L6 20z"/></svg>Marcar versão</button>
   <div id="sync" class="" role="status">
     <svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><svg class="saving" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-8-8"/></svg><svg class="error" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L2.5 20h19zM12 10v5M12 17.5v.1"/></svg>
     <span id="synct"></span>
@@ -230,6 +259,10 @@
 <dialog id="new"><form>
   <label for="newn" id="newl"></label>
   <input id="newn" autocomplete="off" spellcheck="false">
+  <select id="nsel" class="nc" aria-label="Conexão"></select>
+  <input id="addr" class="nn" placeholder="IP do servidor (ex.: 192.168.0.10:8080)" aria-label="IP do servidor (ex.: 192.168.0.10:8080)" autocomplete="off" spellcheck="false">
+  <input id="pw" class="nn" type="password" placeholder="Senha" aria-label="Senha" autocomplete="off">
+  <label class="opt nn"><input type="checkbox" id="showpw" onchange="$('pw').type=this.checked?'text':'password'"> mostrar senha</label>
   <div class="err" id="nerr" role="alert"></div>
   <div><button type="button" id="ncancel">Cancelar</button><button class="main" id="nok">Criar</button></div>
 </form></dialog>
@@ -261,6 +294,36 @@
   <div id="alist" class="list"></div>
   <div><button type="button" id="aundo" class="hide">Desfazer</button><button type="button" id="aclose">Fechar</button><button type="button" id="ago" class="main" disabled>Substituir tudo</button></div>
 </form></dialog>
+<dialog id="zot" aria-labelledby="ztitle"><form>
+  <h2 id="ztitle">Inserir citação do Zotero</h2>
+  <small class="zc">Crie no site do Zotero uma chave que só permita leitura e cole aqui. Ela fica protegida neste computador e não vai para o seu servidor.</small>
+  <input id="zkey" class="zc" type="password" placeholder="Chave do Zotero" aria-label="Chave do Zotero" autocomplete="off">
+  <input id="zq" class="zs" type="search" placeholder="Buscar por título, autor ou ano" aria-label="Buscar por título, autor ou ano" autocomplete="off" spellcheck="false">
+  <ul id="zlist" class="list zs"></ul>
+  <div class="err" id="zerr" role="alert"></div>
+  <div><button type="button" id="znew" class="zc">Criar chave</button><button type="button" id="zforget" class="zs">Trocar chave</button><button type="button" id="zclose">Fechar</button><button id="zgo" class="main"></button></div>
+</form></dialog>
+<dialog id="doi" aria-labelledby="dotitle"><form>
+  <h2 id="dotitle">Inserir citação por DOI</h2>
+  <input id="doq" placeholder="DOI ou endereço (ex.: 10.1038/nature14539)" aria-label="DOI" autocomplete="off" spellcheck="false">
+  <div class="err" id="doerr" role="alert"></div>
+  <div><button type="button" id="doclose">Fechar</button><button id="dogo" class="main">Inserir citação</button></div>
+</form></dialog>
+<dialog id="ver" aria-labelledby="vtitle"><form>
+  <h2 id="vtitle">Versões marcadas</h2>
+  <ul id="vlist" class="list"></ul>
+  <div class="cmp"><label for="vfrom">De</label><select id="vfrom"></select><label for="vto">Para</label><select id="vto"></select></div>
+  <div class="err" id="verr" role="alert"></div>
+  <div><button type="button" id="vclose">Fechar</button><button id="vgo" class="main" disabled>Gerar PDF de alterações</button></div>
+</form></dialog>
+<dialog id="back" aria-labelledby="btitle"><form method="dialog">
+  <h2 id="btitle">Backups</h2>
+  <small id="bwhere"></small>
+  <ul id="blist" class="list"></ul>
+  <div class="err" id="berr" role="alert"></div>
+  <div><button class="main">Fechar</button></div>
+</form></dialog>
+<div id="tip" class="hide" role="tooltip"></div>
 <dialog id="note" aria-labelledby="ntitle"><form method="dialog">
   <h2 id="ntitle">O mesmo arquivo mudou em dois lugares</h2>
   <p id="ntext"></p>
@@ -272,8 +335,9 @@
   <button id="findc" title="Fechar (Esc)" aria-label="Fechar busca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <div id="menu" class="menu" popover role="menu"></div>
-<div id="editor" class="hide">
+<div id="editor">
   <div id="left"><div id="side"></div><details id="toc" class="hide"><summary>Sumário</summary><div id="tlist"></div></details></div>
+  <div id="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largura do explorador de arquivos" aria-valuemin="140" title="Arraste para ajustar"></div>
   <div id="src" class="none"><div class="empty">Escolha um arquivo na lista para editar</div><div id="img" class="hide" tabindex="0"></div></div>
   <div id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largura do editor" aria-valuemin="15" aria-valuemax="85" title="Arraste para ajustar"></div>
   <div id="right">
@@ -283,31 +347,38 @@
     <div id="errs" class="hide"><div id="elist"></div><details><summary>log completo</summary><pre id="log"></pre></details></div>
   </div>
 </div>
-<div id="bar" class="hide">
+<div id="bar">
   <button id="send" disabled onclick="$('up').click()">Enviar arquivos</button><input id="up" type="file" multiple class="hide">
   <span class="sp"></span><span id="inst" class="hide"><progress aria-label="Instalação"></progress><span></span></span><span id="count"></span><span id="status">Ctrl+S compila · arraste arquivos para enviar</span>
 </div>
 
 <script>
 const M = { login:["Login","addr","password"], projects:["Projects","addr","token"], create_project:["CreateProject","addr","token","name"],
-  open_project:["OpenProject","addr","token","project"], local_tree:["LocalTree","project"], read_file:["ReadFile","project","path"], read_image:["ReadImage","project","path"],
+  open_project:["OpenProject","addr","token","project"], local_tree:["LocalTree","addr","project"], read_file:["ReadFile","addr","project","path"], read_image:["ReadImage","addr","project","path"],
   save:["Save","addr","token","project","path","content"], create_file:["CreateFile","addr","token","project","path"], create_dir:["CreateDir","addr","token","project","path"],
   logout:["Logout","addr","token"], trash:["Trash","addr","token","project"], restore:["Restore","addr","token","project","id"],
   move:["Move","addr","token","project","from","to"], delete:["Delete","addr","token","project","path"],
-  packages:["Packages"], install_package:["InstallPackage","addr","token","project","dir","name"],
+  packages:["Packages"], doi_bib:["DoiBib","doi"], zotero_user:["ZoteroUser"], zotero_connect:["ZoteroConnect","key"], zotero_forget:["ZoteroForget"], zotero_search:["ZoteroSearch","query","format"], install_package:["InstallPackage","addr","token","project","dir","name"],
   fork:["Fork","addr","token","project","path"], spell_langs:["SpellLangs"], spell:["Spell","tag","words"], suggest:["Suggest","tag","word"],
   lang:["Lang"], set_lang:["SetLang","lang"],
   pick_zip:["PickZip"], import_zip:["ImportZip","addr","token","name","zip"],
   save_zip:["SaveZip","addr","token","project"], save_pdf:["SavePdf","project","b64"],
-  import_file:["ImportFile","addr","token","project","name","b64"], compile:["Compile","project","file"] };
-const invoke = (c, a) => { const [n, ...k] = M[c]; return window.go.main.App[n](...k.map(x => a[x])).catch(x => {
-  const msg = x.message || x;
-  if (a?.token && a.token === S.token && /^401: /.test(msg)) expire();
+  import_file:["ImportFile","addr","token","project","name","b64"], compile:["Compile","addr","project","file","chapter"],
+  versions:["Versions","addr","token","project"], mark_version:["MarkVersion","addr","token","project","name"], version_texts:["VersionTexts","addr","token","project","id","file"],
+  version_zip:["VersionZip","addr","token","project","id","name"], compile_diff:["CompileDiff","addr","token","project","from","to","main","text"], backups:["Backups","addr","token","project"], backup_zip:["BackupZip","addr","token","project","id","at"] };
+const invoke = (c, a) => { const [n, ...k] = M[c]; return window.go.main.App[n](...k.map(x => x === 'addr' && !('addr' in a) ? S.addr : a[x])).catch(x => {
+  const msg = x.message || x, old = a?.token && /^401: /.test(msg) && conns.find(c => c.addr === a.addr && c.token === a.token);
+  if (old) expire(old, c !== 'projects');
   throw msg;
 }); };
 const $ = id => document.getElementById(id);
-const S = { addr:'', token:'', project:'', file:'', image:'', dirty:false, files:[], texts:{}, errors:[], pending:{}, pdf:'', trash:false, offline:false, replaced:null };
-const show = id => ['login','editor','bar','top'].forEach(x => $(x).classList.toggle('hide', x !== id && !(id === 'editor' && (x === 'bar' || x === 'top'))));
+const S = { addr:'', get token() { return connOf(S.addr)?.token || ''; }, run:0, project:'', file:'', image:'', dirty:false, files:[], texts:{}, errors:[], pending:{}, pdf:'', partial:false, trash:false, offline:false, replaced:null };
+let conns = JSON.parse(localStorage.conns || '[]');
+if (!localStorage.conns && /^https?:/.test(localStorage.addr)) conns = [{ addr:localStorage.addr, token:localStorage.token || '', projects:[] }];
+localStorage.removeItem('token');
+const connOf = addr => conns.find(c => c.addr === addr);
+const saveConns = () => localStorage.conns = JSON.stringify(conns.map(({ addr, token, projects }) => ({ addr, token, projects })));
+saveConns();
 const status = t => $('status').textContent = t;
 const creds = () => ({ addr:S.addr, token:S.token });
 
@@ -340,70 +411,72 @@ $('theme').onclick = () => {
   setTheme(localStorage.theme = now === 'dark' ? 'light' : 'dark');
 };
 
-$('addr').value = localStorage.addr || ''; $('addr').focus();
-async function connect() {
-  try {
-    const [, scheme = 'http://', host] = $('addr').value.trim().match(/^(https?:\/\/)?(.*?)\/*$/i);
-    const addr = scheme.toLowerCase() + host;
-    if (S.addr !== addr) { S.project = ''; S.pending = {}; S.dirty = false; }
-    S.addr = addr; $('lerr').textContent = '';
-    S.token = await invoke('login', { addr:S.addr, password:$('pw').value });
-    localStorage.addr = S.addr; localStorage.token = S.token; $('pw').value = '';
-    await start();
-  } catch (x) { $('lerr').textContent = x; }
+async function login() {
+  const [, scheme = 'http://', host] = $('addr').value.trim().match(/^(https?:\/\/)?(.*?)\/*$/i), addr = scheme.toLowerCase() + host.toLowerCase(), bare = a => a.replace(/^https?:\/\//, '');
+  if (!host) throw tr('digite o endereço do servidor');
+  const token = await invoke('login', { addr, password:$('pw').value });
+  let c = conns.find(c => bare(c.addr) === bare(addr));
+  if (!c) conns.push(c = { projects:[] });
+  if (S.addr && S.addr === c.addr) S.addr = localStorage.addr = addr;
+  Object.assign(c, { addr, token }); $('pw').value = '';
+  await refresh(c);
+  if (addr === S.addr && S.project) { flush(); if (S.offline) reconnect(); }
+  return c;
 }
-$('go').onclick = connect;
-$('pw').onkeydown = ev => { if (ev.key === 'Enter') connect(); };
-
-function expire() {
-  S.token = ''; localStorage.removeItem('token');
+function expire(c, ask) {
+  c.token = ''; saveConns(); renderTree(S.files);
+  if (!ask) return;
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   for (const m of document.querySelectorAll('.menu:popover-open')) m.hidePopover();
-  show('login'); $('lerr').textContent = tr('a sessão foi encerrada; entre de novo'); $('pw').focus();
+  askConnect(c); $('nerr').textContent = tr('a sessão foi encerrada; entre de novo');
 }
-$('quit').onclick = async () => {
-  const project = S.project, within = (ms, p) => Promise.race([p, new Promise(r => setTimeout(r, ms, false))]);
+function askDisconnect(c) {
+  $('dtitle').textContent = tr('Desconectar de {0}?', hostName(c.addr));
+  $('dtext').textContent = tr('A sessão é encerrada em todos os computadores. Os projetos continuam no servidor.');
+  $('dok').textContent = tr('Desconectar'); $('derr').textContent = ''; $('del').showModal();
+  confirmed = () => disconnect(c);
+}
+async function disconnect(c) {
+  const project = S.project, active = c.addr === S.addr && project, within = (ms, p) => Promise.race([p, new Promise(r => setTimeout(r, ms, false))]);
   document.body.inert = true;
-  if (project && !await within(6000, flush())) {
-    const saved = await Promise.all(Object.entries(S.pending).map(([path, text]) => invoke('read_file', { project, path }).then(t => t === text, () => false)));
-    if (!S.token || saved.includes(false)) {
-      document.body.inert = false;
-      if (S.token) status(tr('não foi possível sincronizar; o projeto atual continua aberto'));
-      return;
+  try {
+    if (active && !await within(6000, flush())) {
+      const saved = await Promise.all(Object.entries(S.pending).map(([path, text]) => invoke('read_file', { project, path }).then(t => t === text, () => false)));
+      if (saved.includes(false)) throw tr('não foi possível sincronizar; o projeto atual continua aberto');
     }
-  }
-  await within(2000, invoke('logout', creds()).catch(() => {}));
-  localStorage.removeItem('token'); location.reload();
-};
+    if (c.token) await within(2000, invoke('logout', { addr:c.addr, token:c.token }).catch(() => {}));
+    conns = conns.filter(x => x !== c); saveConns();
+    if (active) { localStorage.removeItem('project'); location.reload(); }
+    else renderTree(S.files);
+  } finally { document.body.inert = false; }
+}
 
-let projects = [];
-async function listProjects() {
-  const ps = await invoke('projects', creds());
-  if (String(ps) !== String(projects)) { projects = ps; renderProjects(); }
-  return ps;
+async function refresh(c) {
+  if (!c.token) return;
+  const before = JSON.stringify([c.projects, c.error]);
+  try { c.projects = await invoke('projects', { addr:c.addr, token:c.token }) || []; c.error = ''; } catch (x) { c.error = String(x); }
+  saveConns();
+  if (JSON.stringify([c.projects, c.error]) !== before) renderTree(S.files);
 }
-function renderProjects() {
-  $('projs').replaceChildren(...(projects.length ? projects : [tr('Nenhum projeto')]).map(textContent => {
-    const b = Object.assign(document.createElement('button'), { textContent, disabled:!projects.length, onclick:() => openProject(textContent) });
-    b.setAttribute('role', 'menuitem');
-    if (textContent === S.project) b.setAttribute('aria-current', 'true');
-    return b;
-  }));
-}
+const listProjects = () => Promise.all(conns.map(refresh));
 async function start() {
-  const ps = await listProjects();
-  show('editor');
-  if (ps.includes(localStorage.project)) await openProject(localStorage.project);
-  else status(tr('abra ou crie um projeto no menu Arquivo'));
+  const c = connOf(localStorage.addr);
+  renderTree([]);
+  for (const x of conns) if (x !== c) refresh(x);
+  if (c) await refresh(c);
+  if (S.project || document.body.inert) return;
+  if (c?.projects.includes(localStorage.project)) await openProject(localStorage.project, '', c);
+  else status(tr('escolha um projeto na lista ou crie um no menu Arquivo'));
 }
 let zip;
-$('newp').onclick = () => askNew('create_project', tr('Novo projeto'), tr('tese'));
+const newProject = c => { askNew('create_project', tr('Novo projeto'), tr('tese')); pickConn(c); };
+$('newp').onclick = () => newProject(); $('newc').onclick = () => askConnect();
 $('impz').onclick = async () => {
   try {
     if (!(zip = await invoke('pick_zip'))) return;
     const file = zip.split(/[\\/]/).at(-1);
     const name = file.replace(/\.zip$/i, '').normalize('NFD').replace(/[^\w .-]/g, '').replace(/^\W+/, '').slice(0, 64).trim();
-    askNew('import_zip', tr('Importar “{0}” para um novo projeto', file), tr('nome do projeto'), name);
+    askNew('import_zip', tr('Importar “{0}” para um novo projeto', file), tr('nome do projeto'), name); pickConn();
   } catch (x) { status(x); }
 };
 
@@ -411,8 +484,22 @@ const cm = CodeMirror($('src'), {
   lineNumbers:true, lineWrapping:true, readOnly:'nocursor', dragDrop:false, gutters:['CodeMirror-lint-markers', 'CodeMirror-linenumbers'],
   lint:{ getAnnotations:annotations },
   hintOptions:{ hint, completeSingle:false, closeCharacters:/[\s()[\]{}]/ },
-  extraKeys:{ Tab:c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('  '), 'Shift-Tab':'indentLess', 'Ctrl-Space':'autocomplete' },
+  extraKeys:{ Tab:c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('  '), 'Shift-Tab':'indentLess', 'Ctrl-Space':'autocomplete', 'Ctrl-B':() => format('textbf'), 'Ctrl-I':() => format('textit') },
 });
+const canFormat = () => isTex() && !S.image && !cm.getOption('readOnly');
+function format(kind) {
+  if (!canFormat()) return;
+  cm.focus();
+  if (kind === 'add' || kind === 'subtract') return cm.indentSelection(kind);
+  const at = p => cm.indexFromPos(cm.getCursor(p)), r = formatText(cm.getValue(), at('from'), at('to'), kind);
+  if (!r) return status(tr('este estilo não se aplica a esta linha'));
+  cm.operation(() => {
+    cm.replaceRange(r.text, cm.posFromIndex(r.a), cm.posFromIndex(r.b));
+    cm.setSelection(cm.posFromIndex(r.from), cm.posFromIndex(r.to));
+  });
+}
+for (const b of $('mfmt').querySelectorAll('button')) b.onclick = () => format(b.dataset.fmt);
+$('mfmt').addEventListener('beforetoggle', () => { for (const b of $('mfmt').querySelectorAll('button')) b.disabled = !canFormat(); });
 function annotations(text) {
   const live = /\.tex$/.test(S.file) ? lint(text).map(e => ({ severity:'warning', message:e.msg, from:{ line:e.line, ch:e.ch }, to:{ line:e.line, ch:e.ch + e.len } })) : [];
   const built = S.errors.filter(e => e.file === S.file && e.line).flatMap(e => {
@@ -438,22 +525,22 @@ cm.on('inputRead', (_, ch) => {
   const t = ch.text.at(-1);
   if (/[{,]$/.test(t) || !cm.state.completionActive && /[\\a-zA-Z:]$/.test(t)) cm.showHint();
 });
-async function openProject(p, file) {
+async function openProject(p, file, conn = connOf(S.addr)) {
   document.body.inert = true;
   try {
     if (!await flush()) throw tr('não foi possível sincronizar; o projeto atual continua aberto');
     sync('saving', tr('Baixando...')); status(tr('baixando…'));
-    const r = await invoke('open_project', { ...creds(), project:p }).catch(x => { sync(S.project && 'ok'); throw x; });
-    S.offline = r.offline; if (r.offline) goOffline();
-    S.project = localStorage.project = p; S.file = opening = ''; S.texts = {}; S.errors = []; S.replaced = null; showErrors(''); closeFind(); closeImage();
+    const r = await invoke('open_project', { addr:conn.addr, token:conn.token, project:p }).catch(x => { sync(S.project && 'ok'); throw x; });
+    S.run++; S.addr = localStorage.addr = conn.addr; S.offline = r.offline; if (r.offline) goOffline();
+    S.project = localStorage.project = p; closed = false; S.file = opening = ''; S.texts = {}; S.errors = []; S.replaced = null; showErrors(''); closeFind(); closeImage();
     cm.setValue(''); cm.setOption('readOnly', 'nocursor'); $('src').classList.add('none'); closePdf();
-    for (const id of ['addf', 'addd', 'exp', 'ext', 'send', 'undel', 'gfind', 'topdf']) $(id).disabled = false; S.pdf = ''; $('dpdf').disabled = true;
+    for (const id of ['addf', 'addd', 'exp', 'ext', 'send', 'undel', 'gfind', 'topdf', 'zcite', 'dcite', 'mark', 'vers', 'backs']) $(id).disabled = false; S.pdf = ''; $('dpdf').disabled = true;
     await hasTrash();
     renderTree(r.files); sync('ok'); showConflicts(r.conflicts); status(tr('Ctrl+S compila · arraste arquivos para enviar'));
   } catch (x) { status(x); return; }
-  finally { document.body.inert = false; $('proj').textContent = $('proj').title = S.project || tr('Nenhum projeto aberto'); }
+  finally { document.body.inert = false; $('proj').textContent = S.project || tr('Nenhum projeto aberto'); $('proj').title = S.project && `${S.project} (${hostName(S.addr)})`; }
   await loadTexts();
-  const f = S.project === p && !opening && (S.files.includes(file) ? file : mainFile());
+  const f = S.project === p && S.addr === conn.addr && !opening && (S.files.includes(file) ? file : mainFile());
   if (f) await openFile(f);
 }
 const hasTrash = async () => S.trash = !S.offline && await invoke('trash', { ...creds(), project:S.project }).then(() => true, () => false);
@@ -462,19 +549,42 @@ async function loadTexts() {
   for (const f of S.files.filter(f => /\.(tex|bib)$/.test(f))) if (!(f in t)) { const v = await invoke('read_file', { project, path:f }).catch(() => ''); t[f] ??= v; }
   analyze();
 }
-const ICON = { f:'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5', d:'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z' };
+const ICON = { c:'M4 5h16v6H4zM4 13h16v6H4zM7.5 8v.1M7.5 16v.1', p:'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8.5 3v18M12 8h4', f:'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5', d:'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z' };
+let closed = false;
 function renderTree(files) {
   S.files = files;
   if (S.image && !files.includes(S.image)) return closeImage();
-  $('side').replaceChildren(...files.map(f => {
+  const rows = closed ? [] : files.map(f => {
     const dir = f.endsWith('/'), parts = f.replace(/\/$/, '').split('/');
     const d = Object.assign(document.createElement('div'), { className:dir ? 'd' : 'f' + (f === (S.image || S.file) ? ' on' : ''), title:f, draggable:true,
       innerHTML:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[dir ? 'd' : 'f']}"/></svg><span></span>` });
     d.lastChild.textContent = parts.at(-1);
-    d.style.paddingLeft = 5 + 14 * (parts.length - 1) + 'px';
+    d.style.paddingLeft = 38 + 16 * (parts.length - 1) + 'px';
     if (!dir) d.onclick = () => openFile(f);
     return d;
+  }), focused = document.activeElement.closest('#side .p')?.textContent;
+  const row = (c, p, text, icon) => {
+    const b = Object.assign(document.createElement('button'), { className:p ? 'p' : 'p c', conn:c,
+      innerHTML:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p ? 'M9 5l7 7-7 7' : ''}"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg><span></span>` });
+    b.lastChild.append(text, Object.assign(document.createElement('small'), { textContent:` (${hostName(c.addr)})` })); b.lastChild.title = b.lastChild.textContent;
+    return b;
+  };
+  $('side').replaceChildren(...conns.flatMap(c => {
+    const active = S.project && c.addr === S.addr, list = active && !c.projects.includes(S.project) ? [...c.projects, S.project] : c.projects;
+    const out = list.flatMap(p => {
+      const on = active && p === S.project, b = row(c, p, p, ICON.p);
+      b.classList.toggle('on', on); b.setAttribute('aria-expanded', on && !closed);
+      b.onclick = () => { if (!on) return openProject(p, '', c); closed = !closed; renderTree(S.files); };
+      return on ? [b, ...rows] : [b];
+    });
+    if (c.token && !c.error && list.length) return out;
+    const b = row(c, '', !c.token ? tr('entrar de novo') : c.error ? tr('Sem conexão') : tr('Nenhum projeto'), ICON.c);
+    if (c.error) b.title = c.error;
+    b.onclick = () => !c.token ? askConnect(c) : c.error ? refresh(c) : newProject(c);
+    return [...out, b];
   }));
+  if (!conns.length) $('side').append(Object.assign(document.createElement('div'), { className:'hint', textContent:tr('Clique aqui para criar um projeto ou adicionar uma conexão.') }));
+  if (focused) [...$('side').querySelectorAll('.p')].find(b => b.textContent === focused)?.focus();
 }
 const setMode = () => cm.setOption('mode', /\.(tex|sty|cls)$/.test(S.file) ? 'stex' : null);
 let opening;
@@ -482,11 +592,11 @@ async function openFile(f) {
   opening = f;
   if (IMAGE.test(f)) return openImage(f);
   if (f === S.file) { closeImage(); cm.focus(); if (/\.tex$/i.test(f)) compile(); return; }
-  const project = S.project;
+  const project = S.project, run = S.run;
   flush();
   try {
     const text = S.pending[f] ?? await invoke('read_file', { project, path:f });
-    if (S.project !== project || opening !== f || !S.files.includes(f)) return;
+    if (S.run !== run || opening !== f || !S.files.includes(f)) return;
     if (S.dirty) flush();
     keepLines(); S.file = f; closeImage();
     setMode();
@@ -499,10 +609,22 @@ async function openFile(f) {
 let newKind;
 function askNew(kind, label, example, value = '') {
   newKind = kind; $('newl').textContent = label; $('newn').placeholder = example; $('newn').value = value; $('nerr').textContent = '';
-  $('nok').textContent = { move:tr('Renomear'), import_zip:tr('Importar') }[kind] || tr('Criar');
+  $('nok').textContent = { move:tr('Renomear'), import_zip:tr('Importar'), mark_version:tr('Marcar'), connect:tr('Conectar') }[kind] || tr('Criar');
+  $('newn').classList.toggle('hide', kind === 'connect'); for (const el of $('new').querySelectorAll('.nc, .nn')) el.classList.add('hide');
   $('new').showModal(); $('newn').focus();
   const dot = value.lastIndexOf('.'); $('newn').setSelectionRange(kind.startsWith('create_') ? value.length : 0, kind === 'move' && dot > 0 ? dot : value.length);
 }
+function pickConn(c = connOf(S.addr) || connOf(localStorage.addr) || conns[0]) {
+  $('nsel').replaceChildren(...conns.map(x => new Option(hostName(x.addr), x.addr)), new Option(tr('Nova conexão…'), ''));
+  $('nsel').value = c?.addr || ''; $('nsel').classList.toggle('hide', newKind === 'connect'); connFields();
+}
+function connFields() {
+  const c = connOf($('nsel').value);
+  for (const el of $('new').querySelectorAll('.nn')) el.classList.toggle('hide', newKind !== 'connect' && !!c?.token);
+  $('addr').value = c?.addr || ''; $('pw').value = '';
+}
+$('nsel').onchange = () => { connFields(); if (!$('addr').classList.contains('hide')) $($('addr').value ? 'pw' : 'addr').focus(); };
+function askConnect(c) { askNew('connect', tr('Adicionar conexão'), ''); $('nsel').replaceChildren(); pickConn(c || null); $(c ? 'pw' : 'addr').focus(); }
 const newFile = (dir = '') => askNew('create_file', tr('Novo arquivo'), tr('/capitulos/intro.tex'), dir && '/' + dir);
 const newDir = (dir = '') => askNew('create_dir', tr('Nova pasta'), tr('/imagens/graficos'), dir && '/' + dir);
 $('addf').onclick = () => newFile(); $('addd').onclick = () => newDir();
@@ -510,26 +632,43 @@ $('ncancel').onclick = () => $('new').close();
 $('new').oncancel = ev => { if ($('nok').disabled) ev.preventDefault(); };
 $('new').querySelector('form').onsubmit = async ev => {
   ev.preventDefault();
-  const label = $('nok').textContent;
+  const label = $('nok').textContent, kind = newKind, remote = kind === 'create_project' || kind === 'import_zip';
   $('nok').disabled = $('ncancel').disabled = true; $('nerr').textContent = '';
   if (newKind === 'import_zip') $('nok').textContent = tr('Importando…');
   try {
     const v = $('newn').value, name = v.trim();
+    if (kind === 'connect') {
+      const c = await login();
+      $('new').close(); status(tr('conectado a {0}', hostName(c.addr)));
+      return;
+    }
+    if (remote) {
+      let c = connOf($('nsel').value);
+      if (!c?.token) { c = await login(); pickConn(c); }
+      await invoke(kind, { addr:c.addr, token:c.token, name, zip });
+      $('new').close(); await refresh(c);
+      return await openProject(name, '', c);
+    }
     if (newKind === 'move') {
       if (/[\\/]/.test(name)) throw tr('use só o nome; para mudar de pasta, arraste na lista');
       await move(target, parent(target) + name);
       return $('new').close();
     }
-    const f = await queue(() => invoke(newKind, { ...creds(), project:S.project, path:v, name, zip }));
+    if (newKind === 'mark_version') {
+      if (!await flush()) throw tr('não foi possível sincronizar; a versão ficaria desatualizada');
+      await queue(() => invoke('mark_version', { ...creds(), project:S.project, name }));
+      $('new').close(); status(tr('versão marcada: {0}', name));
+      return;
+    }
+    const f = await queue(() => invoke(newKind, { ...creds(), project:S.project, path:v }));
     $('new').close();
-    if (newKind === 'create_project' || newKind === 'import_zip') { await listProjects(); return await openProject(name); }
     renderTree(await invoke('local_tree', { project:S.project }));
     if (f) { if (/\.(tex|bib)$/.test(f)) S.texts[f] = ''; await openFile(f); }
-  } catch (x) { $('nerr').textContent = x; }
-  finally { $('nok').disabled = $('ncancel').disabled = false; $('nok').textContent = label; }
+  } catch (x) { if (newKind === kind) $('nerr').textContent = x; }
+  finally { $('nok').disabled = $('ncancel').disabled = false; if (newKind === kind) $('nok').textContent = label; }
 };
 
-let target;
+let target, confirmed;
 const parent = f => f.replace(/[^/]+\/?$/, ''), base = f => f.slice(parent(f).length).replace('/', '');
 async function change(cmd, args, rename) {
   document.body.inert = true;
@@ -568,9 +707,10 @@ function askDelete(f) {
   $('dtext').textContent = S.trash ? tr('Vai para a lixeira do servidor. Por 30 dias, dá para trazer de volta em Arquivo › Restaurar arquivos.') : tr(dir ? 'Esta ação é irreversível. A pasta e tudo o que estiver dentro dela serão apagados do servidor e deste computador, sem como recuperar.'
     : 'Esta ação é irreversível. O arquivo será apagado do servidor e deste computador, sem como recuperar.');
   $('derr').textContent = ''; $('del').showModal();
+  confirmed = () => change('delete', { path:target }, f => under(f, target) ? null : f);
 }
 $('dok').onclick = async () => {
-  try { await change('delete', { path:target }, f => under(f, target) ? null : f); $('del').close(); }
+  try { await confirmed(); $('del').close(); }
   catch (x) { $('derr').textContent = x; }
 };
 $('undel').onclick = async () => {
@@ -601,13 +741,18 @@ async function restore(x) {
   finally { document.body.inert = false; compileAgain(); }
   await openProject(S.project, /\.(tex|bib|sty|cls|txt)$/i.test(x.path) && x.path);
 }
+const blankMenu = ev => popup(ev, [[tr('Criar projeto'), () => newProject()], [tr('Adicionar conexão'), () => askConnect()],
+  ...(S.project ? [[tr('Criar arquivo'), () => newFile()], [tr('Criar pasta'), () => newDir()]] : [])]);
+const onBlank = ev => ev.target === $('side') || ev.target.className === 'hint';
+$('side').onclick = ev => { if (onBlank(ev)) blankMenu(ev); };
 $('side').oncontextmenu = ev => {
   ev.preventDefault();
-  if (!S.project) return;
-  const f = ev.target.closest('.f, .d')?.title;
-  const dir = !f ? '' : f.endsWith('/') ? f : null, items = [];
+  if (onBlank(ev)) return blankMenu(ev);
+  const p = ev.target.closest('.p'), f = ev.target.closest('.f, .d')?.title;
+  const dir = p ? p.classList.contains('on') ? '' : null : f.endsWith('/') ? f : null, items = [];
   if (dir !== null) items.push([tr('Criar arquivo'), () => newFile(dir)], [tr('Criar pasta'), () => newDir(dir)]);
   if (f) items.push([tr('Renomear'), () => { target = f; askNew('move', tr('Renomear'), '', base(f)); }], [tr('Excluir'), () => askDelete(f), 'danger']);
+  if (p) items.push([tr('Desconectar de {0}', hostName(p.conn.addr)), () => askDisconnect(p.conn)]);
   popup(ev, items);
 };
 function popup(ev, items) {
@@ -629,7 +774,7 @@ for (const m of document.querySelectorAll('#top .menu')) m.onbeforetoggle = ev =
   const x = sub ? r.right + 4 : Math.min(r.left, innerWidth - 170), y = sub ? r.top - 4 : r.bottom + 2;
   Object.assign(m.style, { left:x + 'px', top:y + 'px', maxWidth:innerWidth - x - 8 + 'px', maxHeight:innerHeight - y - 8 + 'px' });
   if (m.id === 'mspell') renderSpellMenu();
-  if (m.id === 'mfile') { renderProjects(); listProjects().catch(() => {}); }
+  if (m.id === 'mfile') listProjects();
 };
 const openMenu = m => m.matches(':popover-open') || m.showPopover();
 const items = m => [...m.querySelectorAll(':scope > button:enabled')];
@@ -656,12 +801,13 @@ addEventListener('keydown', ev => {
 
 let drag = null;
 function dropDir(ev) {
+  if (ev.target.closest('.p:not(.on)')) return null;
   const el = ev.target.closest('.f, .d'), dir = !el ? '' : el.title.endsWith('/') ? el.title : parent(el.title);
   return dir === parent(drag) || under(dir, drag) ? null : dir;
 }
 function mark(dir) {
-  for (const x of document.querySelectorAll('#side.over, #side .over')) x.classList.remove('over');
-  if (dir !== null) (dir ? [...$('side').children].find(x => x.title === dir) : $('side')).classList.add('over');
+  for (const x of document.querySelectorAll('#side .over')) x.classList.remove('over');
+  if (dir !== null) (dir ? [...$('side').children].find(x => x.title === dir) : $('side').querySelector('.p.on')).classList.add('over');
 }
 $('side').ondragstart = ev => { drag = ev.target.title; ev.dataTransfer.setData('text/plain', drag); ev.dataTransfer.effectAllowed = 'move'; };
 $('side').ondragend = () => { drag = null; mark(null); };
@@ -711,15 +857,15 @@ function flush() {
 let retry;
 const again10 = () => { clearTimeout(retry); retry = setTimeout(reconnect, 10000); };
 function goOffline() { S.offline = true; if (!S.dirty && $('sync').className !== 'error') sync('ok'); again10(); }
-window.runtime?.EventsOn?.('offline', goOffline);
+window.runtime?.EventsOn?.('offline', addr => { if (addr === S.addr) goOffline(); });
 async function reconnect() {
-  const project = S.project;
+  const project = S.project, run = S.run;
   if (!project || !S.token || !S.offline) return;
   if (document.body.inert || compiling) return again10();
   if (!await flush()) return again10();
   let recompile = false;
   await queue(async () => {
-    if (S.project !== project || !S.token) return;
+    if (S.run !== run || !S.token) return;
     const r = await invoke('open_project', { ...creds(), project });
     if (r.offline) return again10();
     S.offline = false;
@@ -740,7 +886,7 @@ async function reconnect() {
     renderTree(files); showConflicts(r.conflicts); recompile = r.changed.length > 0;
     await hasTrash();
   }).catch(x => { S.offline = true; sync('error', String(x)); again10(); });
-  if (S.offline || S.project !== project) return;
+  if (S.offline || S.run !== run) return;
   flush(); loadTexts(); if (recompile) compile();
 }
 function showConflicts(list) {
@@ -755,14 +901,14 @@ function trackErrors() {
 }
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
 async function openImage(f) {
-  const project = S.project, pic = Object.assign(new Image(), { alt:f, draggable:false });
+  const project = S.project, run = S.run, pic = Object.assign(new Image(), { alt:f, draggable:false });
   try {
     const b64 = await invoke('read_image', { project, path:f });
     await new Promise((ok, fail) => {
       pic.onload = ok; pic.onerror = () => fail(tr('não foi possível abrir a imagem'));
       pic.src = `data:image/${/svg$/i.test(f) ? 'svg+xml' : 'png'};base64,${b64}`;
     });
-    if (S.project !== project || opening !== f || !S.files.includes(f)) return;
+    if (S.run !== run || opening !== f || !S.files.includes(f)) return;
     if (F.pane === 'src') closeFind();
     S.image = f; $('img').replaceChildren(pic); $('img').classList.remove('hide'); $('img').focus();
     renderTree(S.files); status(`${base(f)} · ${pic.naturalWidth} × ${pic.naturalHeight} px`);
@@ -809,7 +955,7 @@ function showErrors(log) {
 const pdfjs = import('./pdf/pdf.min.js');
 let pdfDoc, pages, lib;
 function closePdf() { synctex = null; pages?.disconnect(); pdfDoc?.destroy(); pages = pdfDoc = null; $('pdf').replaceChildren(); if (F.pane === 'pdf') F.hits = []; }
-async function showPdf(data, project) {
+async function showPdf(data, run) {
   lib = await pdfjs;
   lib.GlobalWorkerOptions.workerSrc = 'pdf/pdf.worker.min.js';
   const doc = await lib.getDocument({ data, isEvalSupported:false }).promise, list = [];
@@ -820,7 +966,7 @@ async function showPdf(data, project) {
     p.style.aspectRatio = `${view.width} / ${view.height}`;
     list.push(p);
   }
-  if (S.project !== project) return doc.destroy();
+  if (S.run !== run) return doc.destroy();
   const { scrollTop:top, scrollLeft:left } = $('pdf');
   closePdf(); pdfDoc = doc; $('pdf').replaceChildren(...list); $('pdf').scrollTo(left, top);
   pages = new IntersectionObserver(es => es.forEach(e => draw(e.target, e.isIntersecting).catch(() => {})), { root:$('pdf'), rootMargin:'100% 0px' });
@@ -953,6 +1099,16 @@ $('split').onpointermove = ev => {
 };
 $('split').onkeydown = ev => { const d = { ArrowLeft:-.02, ArrowRight:.02 }[ev.key]; if (d) { ev.preventDefault(); split(+localStorage.split + d); } };
 
+function sideWidth(px) {
+  const w = localStorage.side = Math.round(clamp(px, 140, innerWidth / 2));
+  $('grip').setAttribute('aria-valuenow', w);
+  keepPlace(() => $('editor').style.setProperty('--side', w + 'px'));
+}
+if (+localStorage.side) sideWidth(+localStorage.side);
+$('grip').onpointerdown = ev => $('grip').setPointerCapture(ev.pointerId);
+$('grip').onpointermove = ev => { if ($('grip').hasPointerCapture(ev.pointerId)) sideWidth(ev.clientX - 3); };
+$('grip').onkeydown = ev => { const d = { ArrowLeft:-20, ArrowRight:20 }[ev.key]; if (d) { ev.preventDefault(); sideWidth($('left').offsetWidth + d); } };
+
 const F = { pane:'', hits:[], cur:-1, marks:[], run:null };
 function openFind() {
   if (document.body.inert || document.querySelector('dialog[open]')) return;
@@ -1036,22 +1192,22 @@ async function compile() {
   if (!S.file || document.body.inert) return;
   if (compiling) { again = true; return; }
   compiling = true; $('busy').classList.remove('hide');
-  const project = S.project, file = S.file;
+  const project = S.project, run = S.run, file = S.file;
   try {
     await flush(); status(tr('compilando…'));
-    const r = await invoke('compile', { project, file });
-    if (S.project !== project) return;
+    const built = { ...texts() }, r = await invoke('compile', { project, file, chapter:!!localStorage.chapter });
+    if (S.run !== run) return;
     S.errors = parseErrors(r.log, S.files, r.main);
     if (!r.ok && !S.errors.length) S.errors = [{ file:'', line:0, msg:tr('a compilação falhou; veja o log') }];
     trackErrors(); showErrors(r.log);
     if (r.pdf) {
       const bytes = Uint8Array.from(atob(r.pdf), c => c.charCodeAt(0));
-      await showPdf(bytes, project);
-      if (S.project !== project) return;
-      S.pdf = r.pdf; $('dpdf').disabled = false; synctex = r.sync ? { b64:r.sync, main:r.main, files:S.files } : null;
+      await showPdf(bytes, run);
+      if (S.run !== run) return;
+      S.pdf = r.pdf; S.partial = !!r.chapter; $('dpdf').disabled = false; synctex = r.sync ? { b64:r.sync, main:r.main, files:S.files, texts:built } : null;
     }
     const n = S.errors.length;
-    status(n ? tr(n > 1 ? '{0} erros' : '{0} erro', n) + (r.pdf ? '' : ' · ' + tr('PDF não atualizado')) : tr('compilado'));
+    status(n ? tr(n > 1 ? '{0} erros' : '{0} erro', n) + (r.pdf ? '' : ' · ' + tr('PDF não atualizado')) : r.chapter ? tr('compilado só {0}', r.chapter) : tr('compilado'));
   } catch (x) { status(x); }
   finally { compiling = false; installing(); $('busy').classList.add('hide'); compileAgain(); }
 }
@@ -1060,6 +1216,7 @@ addEventListener('keydown', ev => {
   const k = ev.ctrlKey && !ev.altKey && ev.key.toLowerCase();
   if (k === 's') { ev.preventDefault(); compile(); }
   if (k === 'f') { ev.preventDefault(); ev.shiftKey ? openAll() : openFind(); }
+  if (k === 'e' && ev.shiftKey) { ev.preventDefault(); openZotero(); }
   if (k === 'enter' && !document.querySelector('dialog[open]')) { ev.preventDefault(); showInPdf(); }
 });
 
@@ -1124,12 +1281,11 @@ $('dzip').onclick = async () => {
   if (await flush()) download($('dzip'), 'ZIP', 'save_zip');
   else status(tr('não foi possível sincronizar; o ZIP ficaria desatualizado'));
 };
-$('dpdf').onclick = () => download($('dpdf'), 'PDF', 'save_pdf', { b64:S.pdf });
 
 const b64 = f => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(",")[1]); fr.readAsDataURL(f); });
 async function upload(files, nameOf = f => f.name) {
   let done = false;
-  const project = S.project;
+  const project = S.project, run = S.run;
   if (!files.length || !project || document.body.inert) return;
   try {
     await queue(async () => {
@@ -1139,7 +1295,7 @@ async function upload(files, nameOf = f => f.name) {
     status(tr('enviado')); done = true;
   } catch (x) { status(tr('falha no envio: {0}', x)); }
   const tree = await invoke("local_tree", { project });
-  if (S.project === project) {
+  if (S.run === run) {
     for (const f of files) if (nameOf(f) !== S.file) delete S.texts[nameOf(f)];
     renderTree(tree); loadTexts();
   }
@@ -1229,6 +1385,90 @@ function replaced(undo, text) {
   flush().then(compile);
 }
 
+let citeMain;
+function citeReady() {
+  if (!S.project || document.body.inert || document.querySelector('dialog[open]')) return false;
+  if (!isTex()) return status(tr('abra um arquivo .tex para inserir a citação'));
+  if (!(citeMain = mainFile())) return status(tr('nenhum arquivo .tex deste projeto tem \\documentclass'));
+  if (!bibSetup(texts(), citeMain)) return status(tr('este documento escreve a bibliografia à mão; use \\bibliography com um arquivo .bib'));
+  return true;
+}
+async function cite(refs, dialog) {
+  const setup = bibSetup(texts(), citeMain), project = S.project, run = S.run, bibs = {};
+  for (const f of setup.files) if (S.files.includes(f)) bibs[f] = S.pending[f] ?? await invoke('read_file', { project, path:f });
+  const target = setup.files.find(f => f in bibs) || setup.files[0], old = bibs[target] || '', { keys, text } = bibAdd(Object.values(bibs), refs);
+  if (!keys.length) throw tr('a referência veio vazia');
+  if (S.run !== run || !dialog.open) return;
+  const at = cm.getCursor('to'), line = cm.getLine(at.line);
+  if (text) S.pending[target] = S.texts[target] = old ? old + (old.endsWith('\n') ? '' : '\n') + text : text.trimStart();
+  cm.replaceRange(citeInsert(line.slice(0, at.ch), line.slice(at.ch), keys), at);
+  const { edits } = bibSetup(texts(), citeMain);
+  if (edits.length) edit(citeMain, edits);
+  dialog.close(); cm.focus(); compile();
+}
+
+$('dcite').onclick = () => { if (citeReady() === true) { $('doq').value = $('doerr').textContent = ''; $('doi').showModal(); } };
+$('doclose').onclick = () => $('doi').close();
+$('doi').querySelector('form').onsubmit = async ev => {
+  ev.preventDefault();
+  if ($('dogo').disabled) return;
+  $('dogo').disabled = true; $('doerr').textContent = '';
+  try {
+    const list = findDois($('doq').value);
+    if (!list.length) throw tr('digite um DOI, como 10.1038/nature14539');
+    const refs = [];
+    for (const doi of list) if ($('doi').open) refs.push({ bib:doiEntry(await invoke('doi_bib', { doi })) });
+    if ($('doi').open) await cite(refs, $('doi'));
+  } catch (x) { $('doerr').textContent = x; }
+  finally { $('dogo').disabled = false; }
+};
+
+let zUser = '', zPicked = new Map(), zRun, zWait;
+async function openZotero() {
+  if (citeReady() !== true) return;
+  zPicked.clear(); $('zq').value = $('zkey').value = $('zerr').textContent = ''; $('zlist').replaceChildren(); zoteroView(); $('zot').showModal();
+  try { zUser = await invoke('zotero_user'); } catch (x) { $('zerr').textContent = x; }
+  zoteroView(); searchZotero();
+}
+function zoteroView() {
+  for (const el of $('zot').querySelectorAll('.zc')) el.classList.toggle('hide', !!zUser);
+  for (const el of $('zot').querySelectorAll('.zs')) el.classList.toggle('hide', !zUser);
+  $('zgo').textContent = zUser ? tr('Inserir citação') : tr('Conectar'); $('zgo').disabled = !!zUser && !zPicked.size;
+  $(zUser ? 'zq' : 'zkey').focus();
+}
+async function searchZotero() {
+  if (!zUser) return;
+  const run = zRun = {}, query = $('zq').value;
+  try {
+    const list = await invoke('zotero_search', { query, format:bibSetup(texts(), citeMain).format });
+    if (zRun !== run) return;
+    $('zerr').textContent = '';
+    const rows = [...zPicked.values(), ...list.filter(r => !zPicked.has(r.key))];
+    $('zlist').replaceChildren(...rows.map(r => {
+      const li = document.createElement('li'), label = document.createElement('label'), text = document.createElement('span');
+      const box = Object.assign(document.createElement('input'), { type:'checkbox', checked:zPicked.has(r.key), onchange:() => { if (box.checked) zPicked.set(r.key, r); else zPicked.delete(r.key); $('zgo').disabled = !zPicked.size; } });
+      text.append(Object.assign(document.createElement('b'), { textContent:r.title || '—' }), Object.assign(document.createElement('small'), { textContent:[r.who, r.year].filter(Boolean).join(' · ') }));
+      label.append(box, text); li.append(label);
+      return li;
+    }));
+    if (!rows.length) $('zlist').textContent = tr('Nada encontrado.');
+  } catch (x) { if (zRun === run) $('zerr').textContent = x; }
+}
+$('zcite').onclick = openZotero; $('zclose').onclick = () => $('zot').close();
+$('zq').oninput = () => { clearTimeout(zWait); zWait = setTimeout(searchZotero, 300); };
+$('znew').onclick = () => window.runtime?.BrowserOpenURL?.('https://www.zotero.org/settings/keys/new?name=HomeTeX&library_access=1');
+$('zforget').onclick = async () => {
+  try { await invoke('zotero_forget'); zRun = null; zUser = ''; zPicked.clear(); zoteroView(); $('zerr').textContent = ''; } catch (x) { $('zerr').textContent = x; }
+};
+$('zot').querySelector('form').onsubmit = async ev => {
+  ev.preventDefault(); $('zgo').disabled = true; $('zerr').textContent = '';
+  try {
+    if (zUser) return await cite([...zPicked.values()], $('zot'));
+    zUser = await invoke('zotero_connect', { key:$('zkey').value }); $('zkey').value = ''; searchZotero();
+  } catch (x) { $('zerr').textContent = x; }
+  finally { if ($('zot').open) zoteroView(); }
+};
+
 let analyzing, counting, shown = 0, total = 0;
 const isTex = () => /\.tex$/i.test(S.file), num = n => n.toLocaleString(document.documentElement.lang);
 function analyze() {
@@ -1310,11 +1550,137 @@ function renderSpellMenu() {
   }), Object.assign(document.createElement('small'), { textContent:tr('Para outros idiomas, instale-os nas configurações do Windows.') }));
 }
 
+$('dpdf').onclick = async () => {
+  if (!S.partial) return download($('dpdf'), 'PDF', 'save_pdf', { b64:S.pdf });
+  if (compiling) return status(tr('compilando…'));
+  const project = S.project, run = S.run;
+  let r;
+  compiling = true; $('busy').classList.remove('hide');
+  try { await flush(); r = await invoke('compile', { project, file:S.file, chapter:false }); } catch (x) { status(x); }
+  finally { compiling = false; installing(); $('busy').classList.add('hide'); compileAgain(); }
+  if (!r || S.run !== run) return;
+  if (r.pdf) download($('dpdf'), 'PDF', 'save_pdf', { b64:r.pdf }); else status(tr('a compilação falhou; veja o log'));
+};
+const chapterMode = () => $('only').setAttribute('aria-checked', !!localStorage.chapter);
+$('only').onclick = () => { localStorage.chapter = localStorage.chapter ? '' : '1'; chapterMode(); if (isTex()) compile(); };
+chapterMode();
+
+$('backs').onclick = async () => {
+  const project = S.project, at = creds();
+  $('berr').textContent = $('bwhere').textContent = ''; $('blist').textContent = tr('Carregando…'); $('back').showModal();
+  try {
+    const { s3, error, items } = await invoke('backups', { ...at, project }), lang = document.documentElement.lang, when = new Intl.DateTimeFormat(lang, { dateStyle:'short', timeStyle:'short' });
+    $('bwhere').textContent = tr(s3 ? 'O servidor envia um backup ao S3 a cada hora em que houver mudanças.' : 'O servidor guarda um backup na própria pasta a cada hora em que houver mudanças.');
+    if (error) $('berr').textContent = tr('o último backup falhou: {0}', error);
+    $('blist').replaceChildren(...items.map(v => {
+      const li = document.createElement('li'), text = document.createElement('span'), date = when.format(v.at);
+      const b = Object.assign(document.createElement('button'), { type:'button', textContent:tr('Exportar como .zip'), onclick:async () => {
+        b.disabled = true; $('berr').textContent = '';
+        try { const to = await invoke('backup_zip', { ...at, project, id:v.id, at:v.at }); if (to) status(tr('{0} salvo em {1}', 'ZIP', to)); } catch (x) { $('berr').textContent = x; }
+        b.disabled = false;
+      } });
+      b.setAttribute('aria-label', `${b.textContent} ${date}`);
+      text.append(Object.assign(document.createElement('b'), { textContent:date }), Object.assign(document.createElement('small'), { textContent:`${(v.size / 1e6).toLocaleString(lang, { minimumFractionDigits:1, maximumFractionDigits:1 })} MB` }));
+      li.append(text, b);
+      return li;
+    }));
+    if (!items.length) $('blist').textContent = tr('Nenhum backup ainda.');
+  } catch (x) { $('blist').textContent = ''; $('berr').textContent = x; }
+};
+$('mark').onclick = () => { if (!document.body.inert) askNew('mark_version', tr('Marcar versão'), tr('título da versão')); };
+$('vers').onclick = async () => {
+  const project = S.project;
+  $('verr').textContent = ''; $('vlist').textContent = tr('Carregando…'); $('vfrom').replaceChildren(); $('vto').replaceChildren(); $('vgo').disabled = true; $('ver').showModal();
+  try {
+    const list = await invoke('versions', { ...creds(), project }), when = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle:'short', timeStyle:'short' });
+    $('vlist').replaceChildren(...list.map(v => {
+      const li = document.createElement('li'), text = document.createElement('span');
+      const b = Object.assign(document.createElement('button'), { type:'button', textContent:tr('Exportar como .zip'), onclick:async () => {
+        b.disabled = true; $('verr').textContent = '';
+        try { const to = await invoke('version_zip', { ...creds(), project, id:v.id, name:v.name }); if (to) status(tr('{0} salvo em {1}', 'ZIP', to)); } catch (x) { $('verr').textContent = x; }
+        b.disabled = false;
+      } });
+      b.setAttribute('aria-label', `${b.textContent} ${v.name}`);
+      text.append(Object.assign(document.createElement('b'), { textContent:v.name }), Object.assign(document.createElement('small'), { textContent:when.format(v.at) }));
+      li.append(text, b);
+      return li;
+    }));
+    const option = v => new Option(`${v.name} · ${when.format(v.at)}`, v.id);
+    $('vfrom').append(...list.map(option)); $('vto').append(new Option(tr('versão atual'), ''), ...list.map(option));
+    $('vgo').disabled = !list.length;
+    if (!list.length) $('vlist').textContent = tr('Nenhuma versão marcada ainda. Use o botão Marcar versão, no alto da tela.');
+  } catch (x) { $('vlist').textContent = ''; $('verr').textContent = x; }
+};
+$('vclose').onclick = () => $('ver').close();
+$('ver').oncancel = ev => { if ($('vclose').disabled) ev.preventDefault(); };
+$('ver').querySelector('form').onsubmit = async ev => {
+  ev.preventDefault();
+  if ($('vgo').disabled) return;
+  const from = $('vfrom').value, to = $('vto').value, project = S.project, all = [...$('ver').querySelectorAll('button, select')], label = $('vgo').textContent;
+  if (from === to) { $('verr').textContent = tr('escolha duas versões diferentes'); return; }
+  all.forEach(x => x.disabled = true); $('vgo').textContent = tr('Gerando…'); $('verr').textContent = '';
+  try {
+    if (!to) await flush();
+    const file = mainFile() || '', get = id => invoke('version_texts', { ...creds(), project, id, file }), old = await get(from), now = await get(to), d = diffDoc(old, now);
+    if (!d) throw tr('nenhum arquivo .tex deste projeto tem \\documentclass');
+    if (!d.count) throw tr('o texto das duas versões é igual');
+    const r = await invoke('compile_diff', { ...creds(), project, from, to, main:now.main, text:d.text });
+    if (!r.pdf) throw `${tr('a compilação falhou; veja o log')}: ${/^error: .*/m.exec(r.log)?.[0] || ''}`;
+    const path = await invoke('save_pdf', { project:`${project} - ${tr('alterações')}`, b64:r.pdf });
+    if (path) { $('ver').close(); status(tr('{0} salvo em {1}', 'PDF', path)); }
+  } catch (x) { $('verr').textContent = x; }
+  finally { installing(); all.forEach(x => x.disabled = false); $('vgo').textContent = label; }
+};
+
+let tipTimer, tipKey = '';
+function hideTip() { clearTimeout(tipTimer); tipKey = ''; $('tip').classList.add('hide'); }
+cm.getWrapperElement().addEventListener('mousemove', ev => {
+  if (!isTex() || ev.buttons) return hideTip();
+  const pos = cm.coordsChar({ left:ev.clientX, top:ev.clientY }, 'window'), hit = pos.outside ? null : argAt(cm.getLine(pos.line), pos.ch);
+  if (!hit) return hideTip();
+  const id = `${hit.kind} ${hit.key} ${pos.line} ${hit.from}`;
+  if (id === tipKey) return;
+  hideTip(); tipKey = id;
+  tipTimer = setTimeout(() => showTip(hit, pos.line, id).catch(hideTip), 300);
+});
+cm.getWrapperElement().addEventListener('mouseleave', hideTip);
+for (const e of ['change', 'scroll', 'mousedown', 'keydown', 'contextmenu']) cm.on(e, hideTip);
+async function showTip({ kind, key, from }, line, id) {
+  const el = (tag, textContent) => Object.assign(document.createElement(tag), { textContent }), all = texts(), box = [];
+  if (kind === 'cite') {
+    const e = bibEntry(Object.entries(all).filter(([f]) => /\.bib$/i.test(f)).map(([, t]) => t), key);
+    if (e) box.push(el('b', e.title || key), el('small', e.who), el('small', e.where));
+    else {
+      const byHand = Object.values(all).some(t => [...t.matchAll(/\\bibitem\s*(?:\[[^\]]*\])?\s*\{([^{}]*)\}/g)].some(m => m[1] === key));
+      box.push(el('b', key), el('small', byHand ? tr('referência escrita à mão no documento') : tr('não está em nenhum arquivo .bib do projeto')));
+    }
+  } else {
+    const now = findLabel(all, key), map = now && await syncMap().catch(() => null), then = map && synctex && findLabel(synctex.texts, key);
+    const r = then && region(map, then), page = r && $('pdf').children[r.page - 1];
+    if (!now) box.push(el('b', key), el('small', tr('não há \\label com esse nome no projeto')));
+    else {
+      if (now.title) box.push(el('b', now.title));
+      box.push(el('small', `${now.file}:${now.from}`));
+      if (page) {
+        const pad = 5, w = Math.min(r.w + 2 * pad, page.view.width), h = Math.min(r.h + 2 * pad, page.view.height * .6), scale = Math.min(1.5, 500 / w, innerHeight * .4 / h), k = scale * devicePixelRatio;
+        const c = Object.assign(document.createElement('canvas'), { width:Math.ceil(w * k), height:Math.ceil(h * k) });
+        c.style.width = w * scale + 'px';
+        await page.page.render({ canvasContext:c.getContext('2d'), viewport:page.page.getViewport({ scale:k, offsetX:(pad - r.x) * k, offsetY:(pad - r.y) * k }) }).promise;
+        box.push(c);
+      } else box.push(el('pre', now.source));
+    }
+  }
+  if (tipKey !== id) return;
+  const tip = $('tip'), at = cm.charCoords({ line, ch:from }, 'window');
+  tip.replaceChildren(...box); tip.classList.remove('hide'); tip.style.left = tip.style.top = '0';
+  const b = tip.getBoundingClientRect();
+  tip.style.left = clamp(at.left, 6, Math.max(6, innerWidth - b.width - 6)) + 'px';
+  tip.style.top = (at.bottom + 4 + b.height > innerHeight && at.top - b.height - 4 > 0 ? at.top - b.height - 4 : at.bottom + 4) + 'px';
+}
+
 Promise.resolve().then(() => invoke('lang')).catch(() => LANG).then(lang => {
   if (lang !== LANG) { localStorage.lang = lang; return location.reload(); }
-  if (!localStorage.token || !/^https?:/.test(localStorage.addr)) return;
-  S.addr = localStorage.addr; S.token = localStorage.token;
-  start().catch(() => show('login'));
+  start().catch(status);
 });
 </script>
 </body>

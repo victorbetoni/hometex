@@ -40,6 +40,21 @@ const login = (password, ip) => api('POST', 'login', JSON.stringify({ password }
   assert.deepEqual([codes.filter(c => c === 401).length, codes.filter(c => c === 429).length], [10, 2]); assert.ok(Date.now() - t0 > 9500);
   assert.equal((await login('certa', '203.0.113.9')).code, 429); assert.equal((await login('certa', '203.0.113.10')).code, 200);
 
+  await api('PUT', f('ver.tex'), 'antes');
+  const mark = name => api('POST', 'projects/p/versions', JSON.stringify({ name }));
+  assert.equal((await mark('  ')).code, 400); assert.equal((await mark('x'.repeat(101))).code, 400);
+  const v1 = (await mark('Enviada  ao orientador')).json; assert.equal(v1.name, 'Enviada ao orientador');
+  await api('PUT', f('ver.tex'), 'depois'); const v2 = (await mark('Segunda')).json;
+  assert.deepEqual((await api('GET', 'projects/p/versions')).json.map(v => v.id).sort(), [v1.id, v2.id].sort());
+  const ofV1 = p => api('GET', 'projects/p/versions/' + v1.id + '/' + p);
+  assert.equal((await ofV1('file?path=ver.tex')).text, 'antes'); assert.ok((await ofV1('tree')).json.some(x => x.path === 'ver.tex'));
+  assert.notEqual((await ofV1('file?path=../' + v2.id + '/ver.tex')).code, 200, 'não sai da versão');
+  assert.equal((await api('GET', 'projects/p/versions/..%2F..%2Fx/tree')).code, 404);
+  assert.equal((await fetch(U + 'projects/p/versions')).status, 401);
+
+  const b = (await api('GET', 'projects/p/backups')).json; assert.deepEqual([b.s3, b.error], [false, '']);
+  assert.equal((await fetch(U + 'projects/p/backups')).status, 401); assert.equal((await api('GET', 'projects/p/backups/..%2F..%2Fconfig.json')).code, 404);
+
   const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'hometex-')), fast = dir2 + '/fast.js', port2 = PORT + 1;
   fs.writeFileSync(fast, 'const st = setTimeout; globalThis.setTimeout = (f, ms, ...a) => st(f, ms === 1000 ? 1 : ms, ...a);');
   const srv2 = spawn(process.execPath, ['-r', fast, __dirname + '/server.js'], { env:{ ...process.env, DATA_DIR:dir2, PORT:port2, LATEX_PASSWORD:'certa' }, stdio:['ignore', 'pipe', 'inherit'] });

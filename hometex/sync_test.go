@@ -77,13 +77,13 @@ func TestOffline(t *testing.T) {
 	save := func(f, s string) { t.Helper(); must(a.Save(srv.URL, "t", "p", f, s)) }
 	is := func(f, here, there string) {
 		t.Helper()
-		if s, _ := a.ReadFile("p", f); s != here || fake.files[f] != there {
+		if s, _ := a.ReadFile(srv.URL, "p", f); s != here || fake.files[f] != there {
 			t.Errorf("%s: aqui %q, servidor %q", f, s, fake.files[f])
 		}
 	}
 
 	fake.down = true
-	if _, err := a.OpenProject(srv.URL, "t", "p"); err == nil || a.offline {
+	if _, err := a.OpenProject(srv.URL, "t", "p"); err == nil || a.isOffline(srv.URL) {
 		t.Error("abriu sem nunca ter baixado")
 	}
 	fake.down = false
@@ -126,7 +126,7 @@ func TestOffline(t *testing.T) {
 	first := open()
 	fake.down, fake.puts = false, 0
 	r := open()
-	if !first.Offline || r.Offline || a.offline {
+	if !first.Offline || r.Offline || a.isOffline(srv.URL) {
 		t.Error("estado da conexão", first, r)
 	}
 	copies := []string{}
@@ -172,9 +172,8 @@ func TestOffline(t *testing.T) {
 	must(err)
 	is(name, "m4", "m4")
 
-	f, _ := syncFile("p")
-	must(os.Remove(f))
-	dir, _ := projDir("p")
+	dir, _ := projDir(srv.URL, "p")
+	must(os.Remove(syncFile(dir)))
 	must(write(filepath.Join(dir, "e.tex"), []byte("perdido?")))
 	open()
 	is("e.tex", "e2", "e2")

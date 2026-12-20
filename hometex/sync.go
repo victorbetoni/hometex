@@ -35,17 +35,16 @@ func host(addr string) string {
 	return addr
 }
 
-func syncFile(project string) (string, error) {
-	dir, err := projDir(project)
-	return filepath.Join(dir, "..", "..", "sync", project+".json"), err
+func syncFile(dir string) string {
+	return filepath.Join(dir, "..", "..", "sync", filepath.Base(dir)+".json")
 }
 
 func readState(addr, project string) (*syncState, error) {
-	f, err := syncFile(project)
+	dir, err := projDir(addr, project)
 	if err != nil {
 		return nil, err
 	}
-	b, err := os.ReadFile(f)
+	b, err := os.ReadFile(syncFile(dir))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -53,7 +52,7 @@ func readState(addr, project string) (*syncState, error) {
 		return nil, err
 	}
 	st := &syncState{}
-	if json.Unmarshal(b, st) != nil || st.Base == nil || host(st.Addr) != host(addr) {
+	if json.Unmarshal(b, st) != nil || st.Base == nil || serverKey(st.Addr) != serverKey(addr) {
 		return nil, nil
 	}
 	return st, nil
@@ -75,7 +74,8 @@ func (a *App) state(addr, project string, fn func(*syncState) error) error {
 	if maps.Equal(before, st.Base) && full == st.Full {
 		return err
 	}
-	f, _ := syncFile(project)
+	dir, _ := projDir(addr, project)
+	f := syncFile(dir)
 	b, _ := json.Marshal(st)
 	if e := write(f+".tmp", b); e != nil {
 		return errors.Join(err, e)
@@ -83,18 +83,23 @@ func (a *App) state(addr, project string, fn func(*syncState) error) error {
 	return errors.Join(err, os.Rename(f+".tmp", f))
 }
 
-func (a *App) goOffline() {
-	a.offline = true
-	emit(a.ctx, "offline")
+func (a *App) goOffline(addr string) {
+	a.offline.Store(serverKey(addr), true)
+	emit(a.ctx, "offline", addr)
+}
+
+func (a *App) isOffline(addr string) bool {
+	_, off := a.offline.Load(serverKey(addr))
+	return off
 }
 
 func (a *App) cloud(addr, token, method, path string, body []byte) (bool, error) {
-	if a.offline {
+	if a.isOffline(addr) {
 		return false, nil
 	}
 	_, err := call(addr, token, method, path, body)
 	if isOffline(err) {
-		a.goOffline()
+		a.goOffline(addr)
 		return false, nil
 	}
 	return err == nil, err
@@ -108,8 +113,8 @@ func (st *syncState) sent(rel string, data []byte, ok bool) {
 	}
 }
 
-func (a *App) needCloud() error {
-	if a.offline {
+func (a *App) needCloud(addr string) error {
+	if a.isOffline(addr) {
 		return trErr("sem conexão com o servidor; tente de novo quando ela voltar")
 	}
 	return nil
@@ -117,8 +122,11 @@ func (a *App) needCloud() error {
 
 func localProjects(addr string) []string {
 	out := []string{}
-	base, _ := os.UserConfigDir()
-	files, _ := filepath.Glob(filepath.Join(base, "HomeTeX", "sync", "*.json"))
+	base, err := serversDir()
+	if err != nil {
+		return out
+	}
+	files, _ := filepath.Glob(filepath.Join(base, serverKey(addr), "sync", "*.json"))
 	for _, f := range files {
 		p := strings.TrimSuffix(filepath.Base(f), ".json")
 		if st, err := readState(addr, p); err == nil && st != nil && st.Full {
@@ -144,7 +152,7 @@ type SyncResult struct {
 }
 
 func (a *App) OpenProject(addr, token, project string) (*SyncResult, error) {
-	dir, err := projDir(project)
+	dir, err := projDir(addr, project)
 	if err != nil {
 		return nil, err
 	}
@@ -157,14 +165,14 @@ func (a *App) OpenProject(addr, token, project string) (*SyncResult, error) {
 		if st, e := readState(addr, project); e != nil || st == nil || !st.Full {
 			return nil, err
 		}
-		a.goOffline()
+		a.goOffline(addr)
 		res.Offline = true
 	} else if err != nil {
 		return nil, err
 	} else {
-		a.offline = false
+		a.offline.Delete(serverKey(addr))
 	}
-	res.Files, err = a.LocalTree(project)
+	res.Files, err = a.LocalTree(addr, project)
 	return res, err
 }
 
@@ -266,7 +274,7 @@ func (a *App) sync(st *syncState, res *SyncResult, addr, token, project, dir str
 		remote[rel] = true
 	}
 	st.Full = true
-	return retire(a, project, dir, trash, remote)
+	return retire(a, addr, project, dir, trash, remote)
 }
 
 func (a *App) keepOther(st *syncState, addr, token, project, dir, rel string, data []byte) (string, error) {
@@ -287,7 +295,7 @@ func (a *App) keepOther(st *syncState, addr, token, project, dir, rel string, da
 }
 
 func (a *App) Fork(addr, token, project, path string) (name string, err error) {
-	rel, f, err := item(project, path)
+	rel, f, err := item(addr, project, path)
 	if err != nil {
 		return "", err
 	}
@@ -295,11 +303,11 @@ func (a *App) Fork(addr, token, project, path string) (name string, err error) {
 	if err != nil {
 		return "", err
 	}
-	dir, _ := projDir(project)
+	dir, _ := projDir(addr, project)
 	err = a.state(addr, project, func(st *syncState) error {
 		var err error
 		if name, err = a.keepOther(st, addr, token, project, dir, rel, data); isOffline(err) {
-			a.goOffline()
+			a.goOffline(addr)
 			return nil
 		}
 		return err
@@ -319,14 +327,14 @@ func aside(dir, trash, rel string) error {
 	return os.Rename(filepath.Join(dir, filepath.FromSlash(rel)), dst)
 }
 
-func retire(a *App, project, dir, trash string, remote map[string]bool) error {
+func retire(a *App, addr, project, dir, trash string, remote map[string]bool) error {
 	keep := map[string]bool{}
 	for f := range remote {
 		for p := strings.TrimSuffix(f, "/"); p != "."; p = path.Dir(p) {
 			keep[p] = true
 		}
 	}
-	local, err := a.LocalTree(project)
+	local, err := a.LocalTree(addr, project)
 	if err != nil {
 		return err
 	}
