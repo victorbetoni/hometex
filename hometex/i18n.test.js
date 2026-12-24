@@ -17,7 +17,7 @@ all(html, /(?:title|placeholder|aria-label)="([^"]*\p{L}[^"]*)"/gu);
 all(html, />\s*([^<>]*\p{L}[^<>]*?)\s*</gu);
 for (const f of ['app.go', 'packages.go', 'sync.go', 'spell.go', 'zotero.go', 'doi.go', 'versions.go', 'backup.go', 'servers.go']) all(read(f), /\btr(?:Err)?\("([^"]+)"/g);
 all(read('../server/server.js'), /(?:HttpErr\(\d+, |error: )'([^']+)'/g);
-for (const x of ['src', 'HomeTeX', 'Tx', 'PDF', 'ZIP', 'DOI', 'not found', 'Ctrl+Shift+F', 'Ctrl+Enter', 'Ctrl+Shift+E']) used.delete(x);
+for (const x of ['src', 'HomeTeX', 'Tx', 'PDF', 'ZIP', 'DOI', 'not found', 'Ctrl+Shift+F', 'Ctrl+P', 'Ctrl+Enter', 'Ctrl+Shift+E']) used.delete(x);
 assert.deepEqual([...used].filter(k => !I18N[k]), [], 'sem tradução');
 assert.deepEqual(Object.keys(I18N).filter(k => !used.has(k)), [], 'tradução que ninguém usa');
 console.log('ok');

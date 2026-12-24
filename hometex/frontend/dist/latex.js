@@ -685,4 +685,14 @@ function linkTarget(link, texts, files, main, current) {
   }
   return null;
 }
-if (typeof module !== 'undefined') module.exports = { linkAt, linkTarget, formatText, hostName, flatten, tokens, diffDoc, argAt, bibEntry, findLabel, region, bibFields, findDois, doiEntry, bibSetup, bibAdd, citeInsert, complete, lint, parseErrors, findAll, usedPackages, addPackage, removePackage, searchPackages, words, outline, docLang, findExact, parseSync, pdfToSource, sourceToPdf };
+function fileMatch(q, files) {
+  q = q.toLowerCase().replace(/\s+/g, '');
+  const seq = (t, off) => { const at = []; let i = 0; for (let j = 0; j < t.length && i < q.length; j++) if (t[j] === q[i]) { at.push(off + j); i++; } return i === q.length ? at : null; };
+  const run = (t, off) => { const i = t.indexOf(q); return i < 0 ? null : [...q].map((_, k) => off + i + k); };
+  return files.filter(f => !f.endsWith('/')).flatMap(f => {
+    const low = f.toLowerCase(), cut = low.lastIndexOf('/') + 1, name = low.slice(cut);
+    const tries = [run(name, cut), run(low, 0), seq(name, cut), seq(low, 0)], rank = tries.findIndex(Boolean);
+    return rank < 0 ? [] : [{ file:f, at:tries[rank], rank }];
+  }).sort((a, b) => a.rank - b.rank || a.file.length - b.file.length || a.file.localeCompare(b.file));
+}
+if (typeof module !== 'undefined') module.exports = { fileMatch, linkAt, linkTarget, formatText, hostName, flatten, tokens, diffDoc, argAt, bibEntry, findLabel, region, bibFields, findDois, doiEntry, bibSetup, bibAdd, citeInsert, complete, lint, parseErrors, findAll, usedPackages, addPackage, removePackage, searchPackages, words, outline, docLang, findExact, parseSync, pdfToSource, sourceToPdf };

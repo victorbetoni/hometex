@@ -168,4 +168,16 @@ assert.deepEqual(['https://latex.betoni.dev', 'https://latex.betoni.dev:8443/', 
   assert.deepEqual([go('silva', 'cite'), go('mao', 'cite'), go('fig:a', 'ref')], [{ file:'tese/refs.bib', line:3, ch:0 }, { file:'tese/cap/b.tex', line:0, ch:0 }, { file:'tese/cap/um.tex', line:1, ch:4 }]);
   assert.deepEqual([go('nada', 'cite'), go('nada', 'ref'), go('amsmath', 'file', 'usepackage')], [null, null, null]);
 }
+{
+  const { fileMatch } = require('./frontend/dist/latex.js');
+  const fs = ['cap/', 'cap/intro.tex', 'main.tex', 'refs.bib', 'cap/metodo.tex', 'fig/intro.png'];
+  const m = q => fileMatch(q, fs).map(r => r.file);
+  assert.deepEqual(m('intro'), ['cap/intro.tex', 'fig/intro.png']);
+  assert.deepEqual(m('cap'), ['cap/intro.tex', 'cap/metodo.tex']);
+  assert.deepEqual(m('mtd'), ['cap/metodo.tex']);
+  assert.deepEqual(m('ma tex'), ['main.tex']);
+  assert.deepEqual(m(''), ['main.tex', 'refs.bib', 'cap/intro.tex', 'fig/intro.png', 'cap/metodo.tex']);
+  assert.deepEqual(m('xyz'), []);
+  assert.deepEqual(fileMatch('mtd', fs)[0].at, [4, 6, 8]);
+}
 console.log('ok');

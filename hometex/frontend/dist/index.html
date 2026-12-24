@@ -180,6 +180,12 @@
   #all mark { background:var(--hit); color:inherit; }
   dialog label.opt { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:400; color:var(--mute); } .opt input { width:auto; accent-color:var(--acc); }
   #zot { width:560px; }
+  #goto { width:560px; margin-top:10vh; padding:6px; }
+  #goto ul { height:auto; max-height:min(380px, 50vh); }
+  #goto li { display:flex; gap:8px; align-items:baseline; padding:3px 7px; border-radius:var(--r); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #goto li[aria-selected=true] { background:var(--soft); color:var(--acc); }
+  #goto li small { overflow:hidden; text-overflow:ellipsis; }
+  #goto mark { background:none; color:inherit; font-weight:700; }
   .list label { flex:1; min-width:0; display:flex; align-items:center; gap:8px; font-size:14px; font-weight:400; cursor:pointer; } .list label input { flex:none; width:auto; accent-color:var(--acc); }
   #note p { max-height:50vh; overflow:auto; white-space:pre-line; overflow-wrap:anywhere; }
   .list { margin:0; padding:0; height:min(380px, 50vh); overflow:auto; list-style:none; }
@@ -197,6 +203,8 @@
   <span id="proj">Nenhum projeto aberto</span>
   <button popovertarget="mfile" aria-haspopup="menu">Arquivo</button>
   <div id="mfile" class="menu" popover role="menu" aria-label="Arquivo">
+    <button id="gofile" role="menuitem" disabled title="Ctrl+P">Ir para arquivo</button>
+    <hr>
     <button id="addf" role="menuitem" disabled>Criar arquivo</button>
     <button id="addd" role="menuitem" disabled>Criar pasta</button>
     <hr>
@@ -325,6 +333,10 @@
   <div><button class="main">Fechar</button></div>
 </form></dialog>
 <div id="tip" class="hide" role="tooltip"></div>
+<dialog id="goto" aria-label="Ir para arquivo"><form method="dialog">
+  <input id="gq" placeholder="Nome do arquivo" aria-label="Nome do arquivo" autocomplete="off" spellcheck="false" role="combobox" aria-controls="glist" aria-expanded="true">
+  <ul id="glist" class="list" role="listbox" aria-label="Arquivos"></ul>
+</form></dialog>
 <dialog id="note" aria-labelledby="ntitle"><form method="dialog">
   <h2 id="ntitle">O mesmo arquivo mudou em dois lugares</h2>
   <p id="ntext"></p>
@@ -535,7 +547,7 @@ async function openProject(p, file, conn = connOf(S.addr)) {
     S.run++; S.addr = localStorage.addr = conn.addr; S.offline = r.offline; if (r.offline) goOffline();
     S.project = localStorage.project = p; closed = false; S.file = opening = ''; S.texts = {}; S.errors = []; S.replaced = null; showErrors(''); closeFind(); closeImage();
     cm.setValue(''); cm.setOption('readOnly', 'nocursor'); $('src').classList.add('none'); closePdf();
-    for (const id of ['addf', 'addd', 'exp', 'ext', 'send', 'undel', 'gfind', 'topdf', 'zcite', 'dcite', 'mark', 'vers', 'backs']) $(id).disabled = false; S.pdf = ''; $('dpdf').disabled = true;
+    for (const id of ['gofile', 'addf', 'addd', 'exp', 'ext', 'send', 'undel', 'gfind', 'topdf', 'zcite', 'dcite', 'mark', 'vers', 'backs']) $(id).disabled = false; S.pdf = ''; $('dpdf').disabled = true;
     await hasTrash();
     renderTree(r.files); sync('ok'); showConflicts(r.conflicts); status(tr('Ctrl+S compila · arraste arquivos para enviar'));
   } catch (x) { status(x); return; }
@@ -1216,6 +1228,7 @@ function compileAgain() { if (again && !document.body.inert) { again = false; co
 addEventListener('keydown', ev => {
   const k = ev.ctrlKey && !ev.altKey && ev.key.toLowerCase();
   if (k === 's') { ev.preventDefault(); compile(); }
+  if (k === 'p') { ev.preventDefault(); openGoto(); }
   if (k === 'f') { ev.preventDefault(); ev.shiftKey ? openAll() : openFind(); }
   if (k === 'e' && ev.shiftKey) { ev.preventDefault(); openZotero(); }
   if (k === 'enter' && !document.querySelector('dialog[open]')) { ev.preventDefault(); showInPdf(); }
@@ -1360,6 +1373,36 @@ function findInAll() {
   $('alist').replaceChildren(...rows); $('ago').disabled = !n;
   $('an').textContent = n ? tr('Ocorrências: {0} · arquivos: {1}', n, found.length) : q ? tr('Nada encontrado.') : '';
 }
+let gsel = 0;
+function openGoto() {
+  if (!S.project || document.querySelector('dialog[open]')) return;
+  $('gq').value = ''; gsel = 0; listGoto(); $('goto').showModal(); $('gq').focus();
+}
+function listGoto() {
+  const hits = fileMatch($('gq').value, S.files).slice(0, 50);
+  gsel = Math.max(0, Math.min(gsel, hits.length - 1));
+  $('glist').replaceChildren(...hits.map((h, i) => {
+    const li = Object.assign(document.createElement('li'), { role:'option', id:'g' + i, file:h.file }), cut = h.file.lastIndexOf('/') + 1;
+    const marked = (a, b) => [...h.file.slice(a, b)].map((c, k) => h.at.includes(a + k) ? Object.assign(document.createElement('mark'), { textContent:c }) : c);
+    li.append(Object.assign(document.createElement('span'), {}), Object.assign(document.createElement('small'), {}));
+    li.firstChild.append(...marked(cut, h.file.length)); li.lastChild.append(...marked(0, cut));
+    li.setAttribute('aria-selected', i === gsel);
+    li.onclick = () => goFile(h.file);
+    return li;
+  }));
+  if (!hits.length) $('glist').append(Object.assign(document.createElement('li'), { textContent:tr('nenhum arquivo encontrado') }));
+  $('gq').setAttribute('aria-activedescendant', hits.length ? 'g' + gsel : '');
+  $('g' + gsel)?.scrollIntoView({ block:'nearest' });
+}
+function goFile(f) { $('goto').close(); openFile(f); }
+$('gq').oninput = () => { gsel = 0; listGoto(); };
+$('gq').onkeydown = ev => {
+  const d = { ArrowDown:1, ArrowUp:-1 }[ev.key], n = $('glist').querySelectorAll('[role=option]').length;
+  if (d && n) { ev.preventDefault(); gsel = (gsel + d + n) % n; listGoto(); }
+  if (ev.key === 'Enter') { ev.preventDefault(); const f = $('g' + gsel)?.file; if (f) goFile(f); }
+};
+$('goto').onclick = ev => { if (ev.target === $('goto')) $('goto').close(); };
+$('gofile').onclick = openGoto;
 $('gfind').onclick = openAll; $('aq').oninput = $('aexact').onchange = findInAll; $('aclose').onclick = () => $('all').close();
 $('all').querySelector('form').onsubmit = ev => ev.preventDefault();
 $('ago').onclick = () => {
