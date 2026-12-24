@@ -1,4 +1,4 @@
-const assert = require('assert'), { formatText, hostName, flatten, tokens, diffDoc, argAt, bibEntry, findLabel, region, bibFields, findDois, doiEntry, bibSetup, bibAdd, citeInsert, complete, lint, parseErrors, findAll, usedPackages, addPackage, removePackage, searchPackages, words, outline, docLang, findExact, parseSync, pdfToSource, sourceToPdf } = require('./frontend/dist/latex.js');
+const assert = require('assert'), { linkAt, linkTarget, formatText, hostName, flatten, tokens, diffDoc, argAt, bibEntry, findLabel, region, bibFields, findDois, doiEntry, bibSetup, bibAdd, citeInsert, complete, lint, parseErrors, findAll, usedPackages, addPackage, removePackage, searchPackages, words, outline, docLang, findExact, parseSync, pdfToSource, sourceToPdf } = require('./frontend/dist/latex.js');
 const L = t => lint(t).map(e => `${e.line}:${e.ch} ${e.msg}`);
 
 assert.deepEqual(L('\\begin{a}\n{x} \\{ % {\n\\verb|{| \\\\\n\\end{a}'), []);
@@ -154,5 +154,18 @@ assert.deepEqual(['https://latex.betoni.dev', 'https://latex.betoni.dev:8443/', 
     ['\\section*[c]{A {B} \\% c|}\\label{s}', 'normal', 'A {B} \\% c|\\label{s}'], ['te|xto', 'normal', 'te|xto'], ['\\chapter{X|}', 'section', '\\section{X|}'],
     ['\\begin{document}|', 'section', null], ['\\usepackage{a}|', 'itemize', null], ['\\item a|', 'section', null], ['a{|', 'section', null],
   ]) assert.equal(f(from, kind), to, from + ' ' + kind);
+}
+{
+  const l = '\\include{cap/um} \\includegraphics[width=2cm]{fig/a} \\bibliography{refs,outro} \\cite[p.~2]{silva, souza} \\ref{fig:a} \\href{x}{y}', at = s => linkAt(l, l.indexOf(s) + 1);
+  assert.deepEqual(at('cap/um'), { kind:'file', cmd:'include', key:'cap/um', from:l.indexOf('cap/um'), to:l.indexOf('cap/um') + 6 });
+  assert.deepEqual([at('fig/a').key, at('outro').key, at('refs').key, at('souza').key, at('fig:a').kind, linkAt(l, l.indexOf('href') + 1)], ['fig/a', 'outro', 'refs', 'souza', 'ref', null]);
+  assert.equal(linkAt(l, l.indexOf('width')).key, 'fig/a'); assert.equal(linkAt('texto comum', 3), null);
+  const files = ['tese/main.tex', 'tese/cap/um.tex', 'tese/fig/a.png', 'tese/refs.bib', 'tese/abntex2.cls', 'tese/cap/b.tex', 'outro.tex'];
+  const texts = { 'tese/main.tex':'%\\label{fig:a}\nx', 'tese/cap/um.tex':'a\n  b \\label{fig:a}', 'tese/refs.bib':'@book{souza,\n}\n\n@article{silva, title={x}}', 'tese/cap/b.tex':'\\bibitem{mao} Mão' };
+  const go = (key, kind, cmd) => linkTarget({ kind, key, cmd }, texts, files, 'tese/main.tex', 'tese/cap/b.tex');
+  assert.deepEqual([go('cap/um', 'file', 'include'), go('fig/a', 'file', 'includegraphics')?.file, go('b', 'file', 'input')?.file, go('./refs', 'file', 'bibliography')?.file, go('abntex2', 'file', 'documentclass')?.file, go('outro', 'file', 'input')?.file],
+    [{ file:'tese/cap/um.tex', line:0, ch:0 }, 'tese/fig/a.png', 'tese/cap/b.tex', 'tese/refs.bib', 'tese/abntex2.cls', 'outro.tex']);
+  assert.deepEqual([go('silva', 'cite'), go('mao', 'cite'), go('fig:a', 'ref')], [{ file:'tese/refs.bib', line:3, ch:0 }, { file:'tese/cap/b.tex', line:0, ch:0 }, { file:'tese/cap/um.tex', line:1, ch:4 }]);
+  assert.deepEqual([go('nada', 'cite'), go('nada', 'ref'), go('amsmath', 'file', 'usepackage')], [null, null, null]);
 }
 console.log('ok');

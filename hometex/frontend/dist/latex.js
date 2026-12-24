@@ -649,4 +649,40 @@ function headed(text, from, end, at, kind) {
   const t = `${tab}\\${kind}{${core}`;
   return { a:from, b:end, text:`${t}}${labels}${line.slice(code.length)}`, from:from + t.length, to:from + t.length };
 }
-if (typeof module !== 'undefined') module.exports = { formatText, hostName, flatten, tokens, diffDoc, argAt, bibEntry, findLabel, region, bibFields, findDois, doiEntry, bibSetup, bibAdd, citeInsert, complete, lint, parseErrors, findAll, usedPackages, addPackage, removePackage, searchPackages, words, outline, docLang, findExact, parseSync, pdfToSource, sourceToPdf };
+const FILE_EXT = { input:['', '.tex'], include:['.tex', ''], subfile:['', '.tex'], includegraphics:['', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg'], bibliography:['.bib', ''], addbibresource:[''], usepackage:['.sty'], documentclass:['.cls'] };
+function linkAt(line, ch) {
+  const ref = argAt(line, ch);
+  if (ref) return { ...ref, to:ref.from + ref.key.length };
+  for (const m of line.matchAll(/\\(input|include|subfile|includegraphics|bibliography|addbibresource|usepackage|documentclass)\*?\s*(?:\[[^\]]*\]\s*)*\{([^{}]*)\}/g)) {
+    let at = m.index + m[0].length - 1 - m[2].length;
+    if (ch < m.index || ch > m.index + m[0].length) continue;
+    for (const k of m[2].split(',')) {
+      const key = k.trim(), from = at + k.search(/\S/);
+      if (key && ch <= at + k.length) return { kind:'file', cmd:m[1], key, from, to:from + key.length };
+      at += k.length + 1;
+    }
+    return null;
+  }
+  return null;
+}
+function linkTarget(link, texts, files, main, current) {
+  const lineOf = (t, i) => { const a = t.slice(0, i).split('\n'); return { line:a.length - 1, ch:a.at(-1).length }; };
+  if (link.kind === 'file') {
+    const dirs = [...new Set([main, current].map(f => f.replace(/[^/]*$/, '')).concat(''))], key = link.key.replace(/^\.\//, '');
+    for (const d of dirs) for (const e of FILE_EXT[link.cmd]) if (files.includes(d + key + e)) return { file:d + key + e, line:0, ch:0 };
+    return null;
+  }
+  if (link.kind === 'cite') {
+    for (const [file, t] of Object.entries(texts)) {
+      const re = /\.bib$/i.test(file) ? /@(?!string\b|comment\b|preamble\b)\w+\s*[{(]\s*([^\s,{}]+)\s*,/gi : /\\bibitem\s*(?:\[[^\]]*\])?\s*\{([^{}]*)\}/g;
+      for (const m of t.matchAll(re)) if (m[1] === link.key) return { file, ...lineOf(t, m.index) };
+    }
+    return null;
+  }
+  for (const [file, t] of Object.entries(texts)) {
+    const i = /\.tex$/i.test(file) ? noComments(t).indexOf(`\\label{${link.key}}`) : -1;
+    if (i >= 0) return { file, ...lineOf(t, i) };
+  }
+  return null;
+}
+if (typeof module !== 'undefined') module.exports = { linkAt, linkTarget, formatText, hostName, flatten, tokens, diffDoc, argAt, bibEntry, findLabel, region, bibFields, findDois, doiEntry, bibSetup, bibAdd, citeInsert, complete, lint, parseErrors, findAll, usedPackages, addPackage, removePackage, searchPackages, words, outline, docLang, findExact, parseSync, pdfToSource, sourceToPdf };

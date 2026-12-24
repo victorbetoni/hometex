@@ -169,6 +169,7 @@
   #ver .cmp { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:5px 8px; padding-top:6px; }
   #ver .cmp label { font-size:13px; font-weight:400; color:var(--mute); }
   dialog select { width:100%; min-width:0; border:1px solid var(--line); background:var(--soft); padding:5px 6px; border-radius:var(--r); }
+  .cm-link { text-decoration:underline; cursor:pointer; color:var(--acc); }
   #tip { position:fixed; z-index:20; max-width:min(520px, 90vw); padding:7px 9px; border:1px solid var(--edge); border-radius:var(--r); background:var(--card); font-size:13px; line-height:1.45; pointer-events:none; overflow-wrap:anywhere; }
   #tip b, #tip small { display:block; } #tip small { color:var(--mute); }
   #tip canvas { display:block; max-width:100%; margin-top:4px; background:#fff; }
@@ -1644,6 +1645,27 @@ cm.getWrapperElement().addEventListener('mousemove', ev => {
   tipTimer = setTimeout(() => showTip(hit, pos.line, id).catch(hideTip), 300);
 });
 cm.getWrapperElement().addEventListener('mouseleave', hideTip);
+let linkMark;
+const linkUnder = ev => {
+  const pos = ev && (ev.ctrlKey || ev.metaKey) && isTex() && cm.coordsChar({ left:ev.clientX, top:ev.clientY }, 'window');
+  return pos && !pos.outside ? { line:pos.line, hit:linkAt(cm.getLine(pos.line), pos.ch) } : {};
+};
+function markLink(ev) {
+  const { line, hit } = linkUnder(ev);
+  linkMark?.clear(); linkMark = hit && cm.markText({ line, ch:hit.from }, { line, ch:hit.to }, { className:'cm-link' });
+}
+cm.getWrapperElement().addEventListener('mousemove', markLink);
+cm.getWrapperElement().addEventListener('mouseleave', () => markLink());
+addEventListener('keyup', ev => { if (ev.key === 'Control' || ev.key === 'Meta') markLink(); });
+cm.on('mousedown', (_, ev) => {
+  const { hit } = linkUnder(ev);
+  if (!hit || ev.button !== 0) return;
+  ev.preventDefault(); markLink();
+  const to = linkTarget(hit, texts(), S.files, mainFile() || S.file, S.file);
+  if (!to) return status(tr('não encontrei {0} no projeto', hit.key));
+  if (IMAGE.test(to.file)) return openFile(to.file);
+  goPos(to.file, to.line, to.ch).catch(status);
+});
 for (const e of ['change', 'scroll', 'mousedown', 'keydown', 'contextmenu']) cm.on(e, hideTip);
 async function showTip({ kind, key, from }, line, id) {
   const el = (tag, textContent) => Object.assign(document.createElement(tag), { textContent }), all = texts(), box = [];
